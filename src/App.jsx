@@ -1,21 +1,22 @@
 import { Routes, Route } from 'react-router-dom'
-import BarraLateral from './components/BarraLateral'
+import { Smartphone, Star, ShieldCheck } from 'lucide-react'
+import { ActividadesProvider } from './context/ActividadesContext'
+import Dock from './components/Dock'
 import Calendario from './pages/Calendario'
 import EnConstruccion from './pages/EnConstruccion'
 
 export default function App() {
   return (
-    <div className="app">
-      <BarraLateral />
+    <ActividadesProvider>
+      <Dock />
       <main className="contenido">
         <Routes>
           <Route path="/" element={<Calendario />} />
-          <Route path="/bloqueo" element={<EnConstruccion icono="🔒" titulo="Pantalla de bloqueo" />} />
-          <Route path="/evidencia" element={<EnConstruccion icono="📸" titulo="Evidencia con foto" />} />
-          <Route path="/tutor" element={<EnConstruccion icono="👨‍👩‍👦" titulo="Vista del tutor" />} />
-          <Route path="/historial" element={<EnConstruccion icono="⭐" titulo="Historial y estrellas" />} />
+          <Route path="/apps" element={<EnConstruccion Icono={Smartphone} titulo="Mis apps bloqueadas" />} />
+          <Route path="/estrellas" element={<EnConstruccion Icono={Star} titulo="Historial y estrellas" />} />
+          <Route path="/tutor" element={<EnConstruccion Icono={ShieldCheck} titulo="Vista del tutor" />} />
         </Routes>
       </main>
-    </div>
+    </ActividadesProvider>
   )
 }

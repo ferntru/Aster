@@ -1,0 +1,163 @@
+:root {
+  --noche: #1b1646;
+  --noche-clara: #2a2468;
+  --fondo: #f4f1ff;
+  --tarjeta: #ffffff;
+  --texto: #251f4d;
+  --texto-suave: #6b6699;
+  --acento: #ffb703;
+  --morado: #7c5cff;
+  --verde: #2ec27e;
+  --naranja: #ff8a3d;
+  --rojo: #ef5b5b;
+  --azul: #3a9bff;
+  --radio: 20px;
+  --sombra: 0 6px 18px rgba(43, 36, 104, 0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  min-height: 100vh;
+}
+
+button { font-family: inherit; cursor: pointer; border: none; }
+
+/* ---------- Estructura general (tableta horizontal) ---------- */
+.app { display: flex; min-height: 100vh; }
+
+.barra {
+  width: 130px;
+  background: var(--noche);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 10px;
+  gap: 8px;
+}
+.barra__logo { font-size: 1.5rem; font-weight: 800; letter-spacing: 1px; margin-bottom: 18px; }
+.barra__logo span { color: var(--acento); }
+.barra__enlace {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 6px;
+  border-radius: 18px;
+  color: #cfcaff;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.barra__enlace .icono { font-size: 1.9rem; }
+.barra__enlace.activo { background: var(--morado); color: white; }
+
+.contenido { flex: 1; padding: 28px 36px; overflow-y: auto; }
+
+/* ---------- Encabezado ---------- */
+.encabezado { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+.encabezado h1 { font-size: 2rem; }
+.encabezado p { color: var(--texto-suave); text-transform: capitalize; }
+.estrellas {
+  background: var(--noche);
+  color: var(--acento);
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+/* ---------- Semana ---------- */
+.semana { display: flex; gap: 10px; margin-bottom: 22px; }
+.dia {
+  flex: 1;
+  background: var(--tarjeta);
+  border-radius: 16px;
+  padding: 10px 0;
+  text-align: center;
+  box-shadow: var(--sombra);
+  font-weight: 700;
+}
+.dia small { display: block; color: var(--texto-suave); font-weight: 600; text-transform: uppercase; }
+.dia--hoy { background: var(--morado); color: white; }
+.dia--hoy small { color: #e4dcff; }
+
+/* ---------- Distribución del calendario ---------- */
+.calendario { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+
+.tarjeta { background: var(--tarjeta); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); }
+.tarjeta h2 { font-size: 1.2rem; margin-bottom: 14px; }
+
+/* ---------- Actividades ---------- */
+.lista { display: flex; flex-direction: column; gap: 14px; }
+.actividad {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--tarjeta);
+  border-radius: var(--radio);
+  padding: 16px 20px;
+  box-shadow: var(--sombra);
+  border-left: 10px solid var(--color);
+}
+.actividad__icono {
+  width: 64px; height: 64px;
+  border-radius: 18px;
+  display: grid; place-items: center;
+  font-size: 2.2rem;
+  background: color-mix(in srgb, var(--color) 18%, white);
+}
+.actividad__info { flex: 1; }
+.actividad__info h3 { font-size: 1.15rem; }
+.actividad__info p { color: var(--texto-suave); font-size: 0.95rem; }
+
+.estado { padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
+.estado--pendiente { background: #fff1d6; color: #b06d00; }
+.estado--revision { background: #e0efff; color: #1b64b5; }
+.estado--aprobada { background: #d9f7e8; color: #17814d; }
+
+.boton {
+  background: var(--morado);
+  color: white;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 14px 22px;
+  border-radius: 16px;
+  min-height: 52px; /* tamaño cómodo para dedos */
+}
+.boton:hover { filter: brightness(1.08); }
+.boton--suave { background: #ece8ff; color: var(--morado); }
+
+/* ---------- Panel de apps bloqueadas ---------- */
+.progreso { height: 16px; background: #e8e4ff; border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+.progreso__barra { height: 100%; background: linear-gradient(90deg, var(--morado), var(--acento)); border-radius: 999px; }
+.progreso__texto { color: var(--texto-suave); font-size: 0.9rem; margin-bottom: 16px; }
+
+.app-bloqueada {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #eeeaff;
+}
+.app-bloqueada__icono { font-size: 1.8rem; }
+.app-bloqueada__nombre { flex: 1; font-weight: 700; }
+.candado { font-size: 1.4rem; }
+
+/* ---------- Pantallas en construcción ---------- */
+.vacio { text-align: center; padding: 80px 20px; }
+.vacio .grande { font-size: 5rem; margin-bottom: 16px; }
+.vacio p { color: var(--texto-suave); margin-top: 8px; }
+
+/* ---------- Pantallas más chicas: la barra pasa abajo ---------- */
+@media (max-width: 900px) {
+  .app { flex-direction: column-reverse; }
+  .barra { width: 100%; flex-direction: row; justify-content: space-around; padding: 8px; }
+  .barra__logo { display: none; }
+  .barra__enlace { width: auto; padding: 8px 12px; }
+  .contenido { padding: 20px 16px; }
+  .calendario { grid-template-columns: 1fr; }
+}

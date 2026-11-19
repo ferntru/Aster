@@ -1,7 +1,7 @@
 import { Bed, BookOpen, Goal, Music, Smile, Gamepad2, Play } from 'lucide-react'
 
 export const bloques = {
-  escuela:     { nombre: 'Escuela',     color: '#4f86a0' },
+  escuela:     { nombre: 'Escuela',     color: '#d98cb3' },
   hogar:       { nombre: 'Hogar',       color: '#f2a877' },
   deporte:     { nombre: 'Deporte',     color: '#8dbb9c' },
   creatividad: { nombre: 'Creatividad', color: '#a596cf' },
@@ -45,9 +45,10 @@ export const actividadesIniciales = [
 ]
 
 // requiere: actividades que David debe cumplir para abrir la app
+// minutos: tiempo que gana al cumplirlas
 export const appsBloqueadas = [
-  { id: 1, icono: Gamepad2, nombre: 'Roblox',  requiere: [2, 3] },
-  { id: 2, icono: Play,     nombre: 'YouTube', requiere: [4, 5] },
+  { id: 1, icono: Gamepad2, nombre: 'Roblox',  requiere: [2, 3], minutos: 30 },
+  { id: 2, icono: Play,     nombre: 'YouTube', requiere: [4, 5], minutos: 20 },
 ]
 
 export const textoEstado = {

@@ -1,0 +1,99 @@
+// Servidor de Aster: guarda los datos (SQLite) y hace la revisión con Gemini.
+// Se inicia junto con la página con `npm run dev` (escucha en el puerto 3001).
+import express from 'express'
+import { carpetaFotos, leerEstado, guardarApp, borrarApp, guardarActividad, borrarActividad, guardarRegistro, sembrar,
+  guardarAppsDispositivo, iconoDispositivo, sumarUso } from './db.js'
+import { reglasDelDia } from '../src/utils/reglas.js'
+import { hoyISO } from '../src/utils/fechas.js'
+import { geminiConfigurado, modeloGemini, validarConGemini } from './gemini.js'
+
+const app = express()
+app.use(express.json({ limit: '8mb' }))
+app.use('/fotos', express.static(carpetaFotos))
+
+// ---------- Avisar a las pestañas abiertas cuando algo cambia (Server-Sent Events) ----------
+const clientes = new Set()
+app.get('/api/eventos', (req, res) => {
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' })
+  res.flushHeaders()
+  res.write('retry: 2000\n\n')
+  clientes.add(res)
+  req.on('close', () => clientes.delete(res))
+})
+const avisar = () => clientes.forEach((res) => res.write('data: cambio\n\n'))
+
+// Ejecuta un cambio, avisa a todos y responde con el estado nuevo
+const cambio = (accion) => (req, res) => {
+  try {
+    accion(req)
+    avisar()
+    res.json({ ok: true })
+  } catch (error) {
+    console.error(error)
+    res.status(400).json({ error: error.message })
+  }
+}
+
+// ---------- Datos ----------
+app.get('/api/estado', (req, res) => res.json(leerEstado()))
+
+app.put('/api/apps/:id', cambio((req) => guardarApp({ ...req.body, id: Number(req.params.id) })))
+app.delete('/api/apps/:id', cambio((req) => borrarApp(Number(req.params.id))))
+
+app.put('/api/actividades/:id', cambio((req) => guardarActividad({ ...req.body, id: Number(req.params.id) })))
+app.delete('/api/actividades/:id', cambio((req) => borrarActividad(Number(req.params.id))))
+
+app.put('/api/registros/:id/:fecha', cambio((req) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(req.params.fecha)) throw new Error('Fecha inválida')
+  guardarRegistro(Number(req.params.id), req.params.fecha, req.body)
+}))
+
+// ---------- Teléfono del niño (app de Android) ----------
+app.post('/api/dispositivo/apps', cambio((req) => guardarAppsDispositivo(req.body?.apps)))
+app.get('/api/dispositivo/icono/:paquete', (req, res) => {
+  const icono = iconoDispositivo(req.params.paquete)
+  if (!icono) return res.sendStatus(404)
+  res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).send(Buffer.from(icono))
+})
+
+// Lo que el teléfono debe hacer hoy con cada app (lo consulta el servicio de bloqueo cada pocos segundos)
+app.get('/api/dispositivo/reglas', (req, res) => {
+  const fecha = hoyISO()
+  const apps = reglasDelDia(leerEstado(), fecha)
+    .map(({ paquete, bloqueada, motivo, restantes, minutos }) => ({ paquete, bloqueada, motivo, restantes, minutos }))
+  res.json({ fecha, apps })
+})
+app.post('/api/dispositivo/uso', cambio((req) => sumarUso(req.body?.fecha, req.body?.paquete, req.body?.segundos)))
+
+app.post('/api/reiniciar', cambio(() => sembrar()))
+
+// ---------- IA ----------
+app.get('/api/ia', (req, res) => res.json({ gemini: geminiConfigurado(), modelo: modeloGemini() }))
+
+app.post('/api/validar', async (req, res) => {
+  const { foto, nombre, evidenciaEsperada } = req.body ?? {}
+  if (!foto?.startsWith('data:image/')) return res.status(400).json({ error: 'Falta la foto' })
+  if (!geminiConfigurado()) return res.status(503).json({ error: 'sin-clave' })
+  try {
+    res.json(await validarConGemini({ foto, nombre, evidenciaEsperada }))
+  } catch (error) {
+    console.error('[gemini]', error.name, error.message, error.cause?.code ?? '', error.detalle ?? '')
+    const e = error.estado
+    const motivo =
+      e === 429 ? 'limite'
+      : e === 400 || e === 401 || e === 403 ? 'clave'
+      : e === 404 ? 'modelo'
+      : e >= 500 ? 'gemini-caido'
+      : error.name === 'TimeoutError' ? 'tiempo'
+      : 'error'
+    res.status(502).json({ error: motivo })
+  }
+})
+
+const puerto = Number(process.env.PORT) || 3001
+app.listen(puerto, () => {
+  console.log(`Servidor de Aster en http://localhost:${puerto}`)
+  console.log(geminiConfigurado()
+    ? `Gemini activo (modelo ${modeloGemini()})`
+    : 'Gemini sin configurar: copia .env.example a .env y pon tu GEMINI_API_KEY. Mientras tanto las fotos van directo al tutor.')
+})

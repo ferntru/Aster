@@ -1,0 +1,35 @@
+// Comunicación con el servidor de Aster (server/index.js)
+
+async function pedir(ruta, opciones = {}) {
+  const respuesta = await fetch(ruta, {
+    ...opciones,
+    headers: { 'Content-Type': 'application/json', ...opciones.headers },
+  })
+  const cuerpo = await respuesta.json().catch(() => ({}))
+  if (!respuesta.ok) {
+    const error = new Error(cuerpo.error || `Error ${respuesta.status}`)
+    error.codigo = cuerpo.error
+    throw error
+  }
+  return cuerpo
+}
+
+const enviar = (metodo, ruta, datos) => pedir(ruta, { method: metodo, body: datos && JSON.stringify(datos) })
+
+export const api = {
+  estado: () => pedir('/api/estado'),
+  guardarApp: (app) => enviar('PUT', `/api/apps/${app.id}`, app),
+  borrarApp: (id) => enviar('DELETE', `/api/apps/${id}`),
+  guardarActividad: (a) => enviar('PUT', `/api/actividades/${a.id}`, a),
+  borrarActividad: (id) => enviar('DELETE', `/api/actividades/${id}`),
+  guardarRegistro: (id, fecha, r) => enviar('PUT', `/api/registros/${id}/${fecha}`, r),
+  reiniciar: () => enviar('POST', '/api/reiniciar'),
+  validar: (datos) => enviar('POST', '/api/validar', datos),
+  reportarApps: (apps) => enviar('POST', '/api/dispositivo/apps', { apps }),
+}
+
+export function escucharCambios(alCambiar) {
+  const fuente = new EventSource('/api/eventos')
+  fuente.onmessage = alCambiar
+  return () => fuente.close()
+}

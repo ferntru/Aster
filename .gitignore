@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secretos y datos locales de Aster
+.env
+server/datos/

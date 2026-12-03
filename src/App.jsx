@@ -1,23 +1,26 @@
-import { Routes, Route } from 'react-router-dom'
-import { Star, ShieldCheck } from 'lucide-react'
-import { ActividadesProvider } from './context/ActividadesContext'
-import Dock from './components/Dock'
-import Calendario from './pages/Calendario'
-import Apps from './pages/Apps'
-import EnConstruccion from './pages/EnConstruccion'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { AsterProvider } from './context/AsterContext'
+import SeleccionRol from './pages/SeleccionRol'
+import VistaNino from './pages/nino/VistaNino'
+import LayoutTutor from './pages/tutor/LayoutTutor'
+import CalendarioTutor from './pages/tutor/CalendarioTutor'
+import ActividadesTutor from './pages/tutor/ActividadesTutor'
+import AppsTutor from './pages/tutor/AppsTutor'
 
 export default function App() {
   return (
-    <ActividadesProvider>
-      <Dock />
-      <main className="contenido">
-        <Routes>
-          <Route path="/" element={<Calendario />} />
-          <Route path="/apps" element={<Apps />} />
-          <Route path="/estrellas" element={<EnConstruccion Icono={Star} titulo="Historial y estrellas" />} />
-          <Route path="/tutor" element={<EnConstruccion Icono={ShieldCheck} titulo="Vista del tutor" />} />
-        </Routes>
-      </main>
-    </ActividadesProvider>
+    <AsterProvider>
+      <Routes>
+        {/* Temporal: elegir rol para abrir cada vista en su propia pestaña */}
+        <Route path="/" element={<SeleccionRol />} />
+        <Route path="/nino" element={<VistaNino />} />
+        <Route path="/tutor" element={<LayoutTutor />}>
+          <Route index element={<CalendarioTutor />} />
+          <Route path="actividades" element={<ActividadesTutor />} />
+          <Route path="apps" element={<AppsTutor />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AsterProvider>
   )
 }

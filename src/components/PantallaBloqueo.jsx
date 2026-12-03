@@ -1,17 +1,25 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Lock, LockOpen, X, ArrowRight, CircleDashed, Hourglass, CircleCheck } from 'lucide-react'
+import { Lock, LockOpen, X, ArrowDown, CircleDashed, Hourglass, CircleCheck } from 'lucide-react'
+import { iconos } from '../data/catalogo'
+import IconoApp from './IconoApp'
+import { textoTiempo } from '../utils/fechas'
+import { abrirAppNativa, esAppNativa } from '../utils/nativo'
 
 const iconosEstado = { pendiente: CircleDashed, revision: Hourglass, aprobada: CircleCheck }
 const pistas = {
-  pendiente: 'Hazlo y manda tu foto',
-  revision: 'Esperando a mamá y papá',
+  pendiente: 'Falta',
+  revision: 'Esperando',
   aprobada: '¡Listo!',
 }
 
-export default function PantallaBloqueo({ app, requeridas, libre, alCerrar }) {
-  const navegar = useNavigate()
-  const IconoApp = app.icono
+export default function PantallaBloqueo({ app, requeridas, libre, motivo = null, restantes = null, alCerrar }) {
+  const sinTiempo = motivo === 'tiempo'
+  const despierta = libre && !sinTiempo
+  const nativa = esAppNativa()
+  const abrir = () => {
+    alCerrar()
+    if (nativa) abrirAppNativa(app.paquete).catch(() => {})
+  }
   const hora = new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
 
   useEffect(() => {
@@ -19,11 +27,6 @@ export default function PantallaBloqueo({ app, requeridas, libre, alCerrar }) {
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
   }, [alCerrar])
-
-  const irARetos = () => {
-    alCerrar()
-    navegar('/')
-  }
 
   return (
     <div className="bloqueo" role="dialog" aria-modal="true" aria-label={`Pantalla de bloqueo de ${app.nombre}`}>
@@ -34,20 +37,23 @@ export default function PantallaBloqueo({ app, requeridas, libre, alCerrar }) {
       <div className="bloqueo__contenido">
         <p className="bloqueo__hora">{hora}</p>
 
-        <div className={'bloqueo__candado' + (libre ? ' bloqueo__candado--libre' : '')}>
-          <IconoApp size={46} strokeWidth={1.7} />
-          <span className="bloqueo__sello">{libre ? <LockOpen size={20} /> : <Lock size={20} />}</span>
+        <div className={'bloqueo__candado' + (despierta ? ' bloqueo__candado--libre' : '')}>
+          <IconoApp app={app} size={46} strokeWidth={1.7} />
+          <span className="bloqueo__sello">{despierta ? <LockOpen size={20} /> : <Lock size={20} />}</span>
         </div>
 
-        <h2>{libre ? `¡${app.nombre} está despierto!` : `${app.nombre} está dormido`}</h2>
+        <h2>{sinTiempo ? 'Se acabó el tiempo' : despierta ? `¡${app.nombre} despertó!` : `${app.nombre} está dormido`}</h2>
         <p className="bloqueo__texto">
-          {libre ? `Ganaste ${app.minutos} minutos. ¡Disfrútalos!` : 'Termina estos retos para despertarlo:'}
+          {sinTiempo ? 'Mañana hay más.'
+            : !despierta ? 'Haz estos retos:'
+            : restantes === null ? '¡Puedes usarla!'
+            : `¡Tienes ${textoTiempo(restantes)}!`}
         </p>
 
         {!libre && (
           <ul className="bloqueo__lista">
             {requeridas.map((r) => {
-              const IconoReto = r.icono
+              const IconoReto = iconos[r.icono]
               const IconoEstado = iconosEstado[r.estado]
               return (
                 <li key={r.id} className={`bloqueo__item bloqueo__item--${r.estado}`}>
@@ -64,17 +70,17 @@ export default function PantallaBloqueo({ app, requeridas, libre, alCerrar }) {
         )}
 
         <div className="bloqueo__acciones">
-          {libre ? (
-            <button className="boton boton--claro" onClick={alCerrar}>Abrir {app.nombre}</button>
+          {sinTiempo ? null : despierta ? (
+            <button className="boton boton--claro" onClick={abrir}>Abrir {app.nombre}</button>
           ) : (
-            <button className="boton boton--claro" onClick={irARetos}>
-              Ir a mis retos <ArrowRight size={20} />
+            <button className="boton boton--claro" onClick={alCerrar}>
+              Ver retos <ArrowDown size={20} />
             </button>
           )}
-          <button className="boton boton--vidrio" onClick={alCerrar}>Ahora no</button>
+          <button className="boton boton--vidrio" onClick={alCerrar}>Cerrar</button>
         </div>
 
-        {libre && <p className="bloqueo__nota">Demo: en la app real, aquí se abriría {app.nombre}.</p>}
+        {despierta && !nativa && <p className="bloqueo__nota">Demo: aquí se abriría {app.nombre}.</p>}
       </div>
     </div>
   )

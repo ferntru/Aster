@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Lock, LockOpen, X, ArrowDown, CircleDashed, Hourglass, CircleCheck } from 'lucide-react'
+import { Lock, LockOpen, X, ArrowDown, CircleDashed, Hourglass, CircleCheck, Star } from 'lucide-react'
 import { iconos } from '../data/catalogo'
 import { textosNino } from '../data/textosNino.js'
 import IconoApp from './IconoApp'
@@ -9,7 +9,8 @@ import { abrirAppNativa, esAppNativa } from '../utils/nativo'
 const t = textosNino.bloqueo
 const iconosEstado = { pendiente: CircleDashed, revision: Hourglass, aprobada: CircleCheck }
 
-export default function PantallaBloqueo({ app, requeridas, libre, motivo = null, restantes = null, alCerrar }) {
+// alVerPremios: si viene, cuando se acaba el tiempo aparece el botón para ganar más con estrellas
+export default function PantallaBloqueo({ app, requeridas, libre, motivo = null, restantes = null, alCerrar, alVerPremios }) {
   const sinTiempo = motivo === 'tiempo'
   const despierta = libre && !sinTiempo
   const nativa = esAppNativa()
@@ -67,7 +68,13 @@ export default function PantallaBloqueo({ app, requeridas, libre, motivo = null,
         )}
 
         <div className="bloqueo__acciones">
-          {sinTiempo ? null : despierta ? (
+          {sinTiempo ? (
+            alVerPremios && (
+              <button className="boton boton--claro" onClick={alVerPremios}>
+                <Star size={20} /> {t.ganarTiempo}
+              </button>
+            )
+          ) : despierta ? (
             <button className="boton boton--claro" onClick={abrir}>{t.abrir(app.nombre)}</button>
           ) : (
             <button className="boton boton--claro" onClick={alCerrar}>

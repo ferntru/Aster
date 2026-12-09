@@ -1,10 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { ServerCrash } from 'lucide-react'
 import { infoApp as infoAppSimulada } from '../data/dispositivo'
-import { mananaISO, tocaEnFecha } from '../utils/fechas'
+import { hoyISO, mananaISO, tocaEnFecha } from '../utils/fechas'
 import { versionEn, conCambios, yaEmpezo } from '../utils/versiones'
 import { api, escucharCambios } from '../api'
 import { reglasDelDia } from '../utils/reglas'
+import {
+  configRecompensas, estrellasGanadas, saldoEstrellas, minutosCanjeadosEn, rachaDe, insignias as calcularInsignias,
+} from '../utils/recompensas'
 
 // Los datos viven en el servidor (SQLite). Cada pestaña los pide al abrir y se vuelve a
 // actualizar cuando el servidor avisa que algo cambió, así niño y tutor ven lo mismo.
@@ -105,7 +108,8 @@ export function AsterProvider({ children }) {
       })
 
   // Progreso de cada app en un día: se desbloquea cuando todas sus actividades del día están aprobadas
-  // y entonces tiene sus minutos del día (las reglas son las mismas que usa el teléfono)
+  // y entonces tiene sus minutos del día, más los extra que se canjearon con estrellas
+  // (las reglas son las mismas que usa el teléfono)
   const progresoApps = (fecha) => {
     const delDia = actividadesDelDia(fecha)
     const reglas = reglasDelDia(estado, fecha)
@@ -152,9 +156,19 @@ export function AsterProvider({ children }) {
     infoApp,
     appsDispositivo,
     dispositivoActualizado: estado.dispositivo?.actualizado ?? null,
-    estrellas: Object.values(estado.registros)
-      .filter((r) => r.estado === 'aprobada')
-      .reduce((suma, r) => suma + (r.estrellas ?? 0), 0),
+
+    // ----- Recompensas -----
+    // estrellas = saldo que el niño puede gastar (ganadas menos canjeadas)
+    estrellas: saldoEstrellas(estado),
+    estrellasGanadas: estrellasGanadas(estado),
+    recompensas: configRecompensas(estado), // { activa, estrellas, minutos, topeMinutos }
+    canjes: estado.canjes ?? [],
+    minutosExtraHoy: minutosCanjeadosEn(estado, hoyISO()),
+    racha: rachaDe(estado), // { actual, mejor }
+    insignias: calcularInsignias(estado),
+    // El servidor valida todo; si no deja, la promesa falla con error.codigo
+    canjear: (paquete) => api.canjear(paquete).then(recargar),
+    guardarRecompensas: (config) => api.guardarRecompensas(config).then(recargar),
 
     // ----- Evidencias -----
     enviarEvidencia: (id, fecha, { ia, foto }) =>

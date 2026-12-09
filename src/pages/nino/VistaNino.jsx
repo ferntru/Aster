@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Star, Sparkle, Clock, Camera, Lock, LockOpen, ChevronLeft, ChevronRight,
-  Hourglass, CircleCheck, ArrowLeftRight, MessageCircle, RotateCcw,
+  Hourglass, CircleCheck, ArrowLeftRight, MessageCircle, RotateCcw, Flame, Trophy, Images, Volume2,
 } from 'lucide-react'
 import { useAster } from '../../context/AsterContext'
 import { bloques, iconos } from '../../data/catalogo'
@@ -11,24 +11,71 @@ import { hoyISO, formatoHora, textoTiempo } from '../../utils/fechas'
 import Mascota from '../../components/Mascota'
 import ModalEvidencia from '../../components/ModalEvidencia'
 import PantallaBloqueo from '../../components/PantallaBloqueo'
+import PanelPremios from '../../components/PanelPremios'
+import Celebracion from '../../components/Celebracion'
 import IconoApp from '../../components/IconoApp'
 import { api } from '../../api'
 import { esAppNativa, leerAppsInstaladas } from '../../utils/nativo'
 import PermisosBloqueo from '../../components/PermisosBloqueo'
+import { useLecturaPorPresion } from '../../hooks/useLecturaPorPresion'
+import { hayVoz } from '../../utils/voz'
+import '../../lector.css'
 
 // Los textos del niño viven en src/data/textosNino.js (frases cortas, palabras sencillas)
 const t = textosNino
 const iconosEstadoNino = { revision: Hourglass, aprobada: CircleCheck }
 
+// Celebraciones ya mostradas en este teléfono: retos ("r:id|fecha") e insignias ("i:id")
+const CLAVE_VISTAS = 'aster-celebraciones'
+function leerVistas() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(CLAVE_VISTAS))
+    return Array.isArray(lista) ? lista : null
+  } catch {
+    return null
+  }
+}
+function guardarVistas(lista) {
+  try {
+    localStorage.setItem(CLAVE_VISTAS, JSON.stringify(lista.slice(-300)))
+  } catch {
+    // sin almacenamiento: la celebración puede repetirse, no pasa nada grave
+  }
+}
+
+// Modo con más imágenes: se guarda en este teléfono
+const CLAVE_IMAGENES = 'aster-modo-imagenes'
+const leerModoImagenes = () => {
+  try { return localStorage.getItem(CLAVE_IMAGENES) === '1' } catch { return false }
+}
+
 export default function VistaNino() {
-  const { appsEn, actividadesDelDia, progresoApps, estrellas } = useAster()
+  const { appsEn, actividadesDelDia, progresoApps, estrellas, racha, insignias, recompensas } = useAster()
   const [conFoto, setConFoto] = useState(null) // id de la actividad con el modal de foto abierto
   const [appAbierta, setAppAbierta] = useState(null)
+  const [premiosAbierto, setPremiosAbierto] = useState(false)
+  // La primera vez, las insignias que ya estaban ganadas no se celebran (solo las nuevas)
+  const [vistas, setVistas] = useState(() => {
+    const guardadas = leerVistas()
+    if (guardadas) return guardadas
+    const iniciales = insignias.filter((i) => i.ganada).map((i) => `i:${i.id}`)
+    guardarVistas(iniciales)
+    return iniciales
+  })
   // En Android, la pantalla de bloqueo del teléfono abre Aster con ?bloqueo=paquete
   const [parametros, setParametros] = useSearchParams()
   const paqueteBloqueo = parametros.get('bloqueo')
   const nativa = esAppNativa()
   const carrusel = useRef(null)
+  const raiz = useRef(null)
+  const [modoImagenes, setModoImagenes] = useState(leerModoImagenes)
+  // Mantener presionado 3 segundos lee en voz alta lo que se tocó (en todo el contenido, modales incluidos)
+  useLecturaPorPresion(raiz)
+  const cambiarModoImagenes = () => {
+    const nuevo = !modoImagenes
+    setModoImagenes(nuevo)
+    try { localStorage.setItem(CLAVE_IMAGENES, nuevo ? '1' : '0') } catch { /* sin almacenamiento */ }
+  }
 
   // En la app de Android: mandar al servidor las apps instaladas, para que el tutor elija de ahí
   useEffect(() => {
@@ -54,11 +101,27 @@ export default function VistaNino() {
     if (paqueteBloqueo) setParametros({}, { replace: true })
   }
 
+  // Siguiente celebración pendiente: primero los retos recién aprobados, luego las insignias nuevas
+  const retoNuevo = retos.find((a) => a.estado === 'aprobada' && !vistas.includes(`r:${a.id}|${a.fecha}`))
+  const insigniaNueva = insignias.find((i) => i.ganada && !vistas.includes(`i:${i.id}`))
+  const pendiente = retoNuevo
+    ? { tipo: 'reto', clave: `r:${retoNuevo.id}|${retoNuevo.fecha}`, actividad: retoNuevo }
+    : insigniaNueva
+      ? { tipo: 'insignia', clave: `i:${insigniaNueva.id}`, insignia: insigniaNueva }
+      : null
+  // No se interrumpe una foto, una pantalla de bloqueo ni el panel de premios
+  const celebrando = !conFoto && !appSeleccionada && !premiosAbierto ? pendiente : null
+  const terminarCelebracion = () => {
+    const nuevas = [...vistas, celebrando.clave]
+    setVistas(nuevas)
+    guardarVistas(nuevas)
+  }
+
   const mover = (direccion) =>
     carrusel.current?.scrollBy({ left: direccion * carrusel.current.clientWidth * 0.8, behavior: 'smooth' })
 
   return (
-    <main className="contenido contenido--nino">
+    <main ref={raiz} className={'contenido contenido--nino' + (modoImagenes ? ' modo-imagenes' : '')}>
       {!nativa && (
         <Link to="/" className="cambiar-rol" title="Pantalla temporal de la demo">
           <ArrowLeftRight size={16} /> Cambiar de rol
@@ -79,6 +142,23 @@ export default function VistaNino() {
       </header>
 
       {nativa && <PermisosBloqueo />}
+
+      {/* ---------- Resumen de premios ---------- */}
+      <button className="premios-resumen" onClick={() => setPremiosAbierto(true)}>
+        <span className="premios-resumen__item"><Flame size={22} /> {t.premios.resumen.racha(racha.actual)}</span>
+        <span className="premios-resumen__item premios-resumen__item--insignias">
+          <Trophy size={22} /> {t.premios.resumen.insignias(insignias.filter((i) => i.ganada).length, insignias.length)}
+        </span>
+        <span className="premios-resumen__ir">{t.premios.boton} <ChevronRight size={18} /></span>
+      </button>
+
+      {/* ---------- Leer en voz alta e imágenes ---------- */}
+      <div className="lector-barra">
+        <button className="lector-boton" aria-pressed={modoImagenes} onClick={cambiarModoImagenes}>
+          <Images size={22} /> {modoImagenes ? t.lector.menosImagenes : t.lector.masImagenes}
+        </button>
+        {hayVoz() && <span className="lector-barra__ayuda"><Volume2 size={20} /> {t.lector.ayuda}</span>}
+      </div>
 
       {/* ---------- Carrusel de apps ---------- */}
       <section className="seccion" aria-labelledby="titulo-apps">
@@ -145,7 +225,9 @@ export default function VistaNino() {
                     <span className="meta-item"><Clock size={16} /> {formatoHora(a.hora)}</span>
                     {a.estrellas > 0 && (
                       <span className="meta-item meta-item--estrellas" aria-label={t.inicio.valeEstrellas(a.estrellas)}>
-                        <Star size={16} /> {a.estrellas}
+                        {modoImagenes && a.estrellas <= 5
+                          ? <span className="estrellas-dibujadas" aria-hidden="true">{Array.from({ length: a.estrellas }, (_, i) => <Star key={i} size={16} />)}</span>
+                          : <><Star size={16} /> {a.estrellas}</>}
                       </span>
                     )}
                     {despierta.length > 0 && (
@@ -185,8 +267,11 @@ export default function VistaNino() {
           motivo={appSeleccionada.motivo}
           restantes={appSeleccionada.restantes}
           alCerrar={cerrarBloqueo}
+          alVerPremios={recompensas.activa ? () => { cerrarBloqueo(); setPremiosAbierto(true) } : undefined}
         />
       )}
+      {premiosAbierto && <PanelPremios alCerrar={() => setPremiosAbierto(false)} />}
+      {celebrando && <Celebracion celebracion={celebrando} alCerrar={terminarCelebracion} />}
     </main>
   )
 }

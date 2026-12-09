@@ -6,6 +6,7 @@ import LayoutTutor from './pages/tutor/LayoutTutor'
 import CalendarioTutor from './pages/tutor/CalendarioTutor'
 import ActividadesTutor from './pages/tutor/ActividadesTutor'
 import AppsTutor from './pages/tutor/AppsTutor'
+import PremiosTutor from './pages/tutor/PremiosTutor'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route index element={<CalendarioTutor />} />
           <Route path="actividades" element={<ActividadesTutor />} />
           <Route path="apps" element={<AppsTutor />} />
+          <Route path="premios" element={<PremiosTutor />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

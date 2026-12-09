@@ -1,0 +1,70 @@
+/* ================= Leer en voz alta y modo con más imágenes ================= */
+
+/* No seleccionar texto ni mostrar menús al mantener presionado */
+.contenido--nino { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Mientras se mantiene presionado: un aro que va creciendo durante 3 segundos */
+.presionando {
+  outline: 4px solid var(--primario, #7c5cff);
+  outline-offset: 0;
+  border-radius: 18px;
+  animation: presion 3s linear forwards;
+}
+@keyframes presion {
+  from { outline-offset: 0; outline-color: transparent; }
+  to { outline-offset: 8px; outline-color: var(--primario, #7c5cff); }
+}
+/* Cuando ya está leyendo */
+.leyendo {
+  outline: 4px solid var(--estrella, #f1b94a);
+  outline-offset: 6px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--estrella, #f1b94a) 18%, transparent);
+}
+
+/* ---------- Barra con el interruptor de imágenes ---------- */
+.lector-barra {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 18px;
+}
+.lector-barra__ayuda {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tinta-suave);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.lector-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-s);
+  color: var(--tinta);
+  font-weight: 800;
+}
+.lector-boton[aria-pressed='true'] { background: var(--primario-claro); color: var(--primario); }
+
+/* ---------- Modo con más imágenes: íconos grandes, estrellas dibujadas ---------- */
+.modo-imagenes .actividad__icono { width: 96px; height: 96px; border-radius: 30px; }
+.modo-imagenes .actividad__icono svg { width: 56px; height: 56px; }
+.modo-imagenes .app-carrusel__icono { width: 104px; height: 104px; border-radius: 34px; }
+.modo-imagenes .app-carrusel__icono svg,
+.modo-imagenes .app-carrusel__icono img { width: 64px; height: 64px; }
+.modo-imagenes .actividad__info h3 { font-size: 1.3rem; }
+.modo-imagenes .actividad__meta .meta-item svg { width: 26px; height: 26px; }
+.modo-imagenes .actividad__meta .meta-item img { width: 32px; height: 32px; }
+.modo-imagenes .meta-item--estrellas { gap: 2px; }
+.modo-imagenes .boton--chico svg { width: 30px; height: 30px; }
+.modo-imagenes .estado svg { width: 30px; height: 30px; }
+.estrellas-dibujadas { display: inline-flex; gap: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .presionando { animation: none; }
+}

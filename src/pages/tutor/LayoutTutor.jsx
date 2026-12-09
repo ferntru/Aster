@@ -1,5 +1,5 @@
 import { NavLink, Link, Outlet } from 'react-router-dom'
-import { CalendarDays, ListPlus, Smartphone, ArrowLeftRight } from 'lucide-react'
+import { CalendarDays, ListPlus, Smartphone, Trophy, ArrowLeftRight } from 'lucide-react'
 
 // Vista del tutor: sin Astri, más sobria y con navegación por pestañas
 export default function LayoutTutor() {
@@ -21,6 +21,9 @@ export default function LayoutTutor() {
           </NavLink>
           <NavLink to="/tutor/apps" className={clase}>
             <Smartphone size={20} /> Apps
+          </NavLink>
+          <NavLink to="/tutor/premios" className={clase}>
+            <Trophy size={20} /> Premios
           </NavLink>
         </nav>
         <Link to="/" className="cambiar-rol cambiar-rol--barra" title="Pantalla temporal de la demo">

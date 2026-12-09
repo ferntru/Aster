@@ -26,6 +26,9 @@ export const api = {
   reiniciar: () => enviar('POST', '/api/reiniciar'),
   validar: (datos) => enviar('POST', '/api/validar', datos),
   reportarApps: (apps) => enviar('POST', '/api/dispositivo/apps', { apps }),
+  // Recompensas: canjear estrellas por tiempo extra (el error trae un código en error.codigo)
+  canjear: (paquete) => enviar('POST', '/api/canjes', { paquete }),
+  guardarRecompensas: (config) => enviar('PUT', '/api/recompensas', config),
 }
 
 export function escucharCambios(alCambiar) {

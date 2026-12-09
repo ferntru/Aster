@@ -7,6 +7,7 @@ import {
   Camera, Swords, Rocket, Film, Clapperboard, Headphones, Car, Crown, Ghost, Castle, Popcorn,
   CircleCheck, CircleHelp, CircleX, ShieldQuestion,
 } from 'lucide-react'
+import { textosNino } from './textosNino.js'
 
 // Los íconos se guardan por nombre para poder guardarlos en localStorage
 export const iconos = {
@@ -53,12 +54,13 @@ export const etiquetasIA = {
   sin_revision: { texto: 'Pendiente de revisar', Icono: ShieldQuestion },
 }
 
-// Lo mismo pero con palabras para el niño
+// Lo mismo pero con palabras para el niño (los textos viven en textosNino.js)
+const palabrasNino = textosNino.evidencia.etiquetas
 export const etiquetasNino = {
-  probable:     { texto: '¡Se ve bien!',     Icono: CircleCheck },
-  dudosa:       { texto: 'No se ve claro',   Icono: CircleHelp },
-  no_cumplida:  { texto: 'No se ve el reto', Icono: CircleX },
-  sin_revision: { texto: 'Lo verán mamá o papá', Icono: ShieldQuestion },
+  probable:     { texto: palabrasNino.probable,     Icono: CircleCheck },
+  dudosa:       { texto: palabrasNino.dudosa,       Icono: CircleHelp },
+  no_cumplida:  { texto: palabrasNino.no_cumplida,  Icono: CircleX },
+  sin_revision: { texto: palabrasNino.sin_revision, Icono: ShieldQuestion },
 }
 
 export const textoEstado = {

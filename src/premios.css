@@ -1,0 +1,198 @@
+/* ================= Premios y recompensas ================= */
+
+:root {
+  --bronce: #c98a5a;
+  --plata: #a9b2c3;
+  --oro: #f1b94a;
+}
+
+/* ---------- Resumen en la pantalla del niño ---------- */
+.premios-resumen {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 26px;
+  padding: 14px 18px;
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+  box-shadow: var(--sombra-s);
+  color: var(--tinta);
+  font-weight: 800;
+  text-align: left;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.premios-resumen:hover { transform: translateY(-2px); box-shadow: var(--sombra-m); }
+.premios-resumen__item { display: inline-flex; align-items: center; gap: 8px; }
+.premios-resumen__item svg { color: var(--coral); }
+.premios-resumen__item--insignias svg { color: var(--estrella); }
+.premios-resumen__ir { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--primario); }
+
+/* ---------- Panel "Mis premios" ---------- */
+.modal.modal--premios { width: min(600px, 100%); }
+.premios-saldo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: #fbefd9;
+  color: #7a5410;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.premios-saldo svg { flex: none; color: var(--estrella); fill: var(--estrella); }
+
+.premios-seccion { margin-top: 24px; }
+.premios-seccion h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 1.1rem; font-weight: 900; }
+.premios-seccion h3 svg { color: var(--primario); }
+.premios-ayuda { margin-top: 8px; color: var(--tinta-suave); font-size: 0.9rem; font-weight: 700; }
+.premios-dato { margin-bottom: 8px; font-size: 1.15rem; font-weight: 900; }
+.premios-meta { display: block; margin-top: 6px; color: var(--tinta-suave); font-size: 0.88rem; font-weight: 800; }
+
+.premios-mensaje { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 12px 16px; border-radius: 16px; font-weight: 800; }
+.premios-mensaje--ok { background: #ddefe3; color: #2f7a52; }
+.premios-mensaje--error { background: #f9e0db; color: #a8483a; }
+
+/* Tiempo extra por app */
+.tiempo-lista { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.tiempo-fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 20px; background: var(--fondo); }
+.tiempo-fila__texto { flex: 1; min-width: 0; }
+.tiempo-fila__texto strong { display: block; font-weight: 800; }
+.tiempo-fila__texto small { display: block; color: var(--tinta-suave); font-weight: 700; }
+.tiempo-fila .boton { flex: none; min-width: 92px; }
+
+/* Insignias por categoría */
+.categorias { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.categoria { --color: var(--primario); display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--fondo); }
+.categoria__nombre { flex: 1; min-width: 0; }
+.categoria__nombre strong { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.categoria__nombre small { display: block; margin-top: 2px; color: var(--tinta-suave); font-weight: 700; }
+.categoria__medallas { display: flex; gap: 8px; }
+.medalla-mini {
+  --nivel: var(--plata);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #b9b2c2;
+  box-shadow: inset 0 0 0 2px #e4dfe9;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+.medalla-mini--ganada { background: var(--nivel); color: #fff; box-shadow: 0 6px 12px -6px rgba(42, 34, 51, 0.5); }
+
+/* Insignia grande (rachas, días perfectos y celebración) */
+.insignias-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.insignia {
+  --color: var(--primario);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border-radius: 22px;
+  background: var(--fondo);
+  text-align: center;
+}
+.insignia__medalla {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #fff;
+  color: #b9b2c2;
+  box-shadow: inset 0 0 0 3px #e4dfe9;
+}
+.insignia strong { font-size: 0.95rem; font-weight: 900; }
+.insignia small { color: var(--tinta-suave); font-weight: 800; }
+.insignia--ganada { background: color-mix(in srgb, var(--color) 14%, white); }
+.insignia--ganada .insignia__medalla {
+  background: var(--color);
+  color: #fff;
+  box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--color) 80%, black);
+}
+.insignia--grande { padding: 22px 28px; }
+.insignia--grande .insignia__medalla { width: 104px; height: 104px; }
+.insignia--grande strong { font-size: 1.3rem; }
+.insignia--grande small { font-size: 1rem; }
+
+/* ---------- Celebración ---------- */
+.cortina.cortina--centro { place-items: center; padding: 20px; }
+.modal.modal--celebracion { position: relative; width: min(420px, 100%); padding: 28px 22px 24px; border-radius: 40px; text-align: center; overflow: hidden; }
+.celebracion { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.celebracion .mascota { width: 120px; height: 120px; }
+.celebracion h2 { font-size: 1.7rem; font-weight: 900; letter-spacing: -0.01em; }
+.celebracion__reto {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 18px 8px 10px;
+  border-radius: 999px;
+  background: var(--fondo);
+  font-weight: 800;
+  text-align: left;
+}
+.celebracion__reto .actividad__icono { width: 44px; height: 44px; border-radius: 16px; }
+.celebracion__frase { color: var(--tinta-suave); font-size: 1.1rem; font-weight: 800; }
+.celebracion__estrellas { display: flex; justify-content: center; gap: 6px; }
+.celebracion__estrellas svg { color: var(--estrella); fill: var(--estrella); animation: salta 0.6s both; }
+.celebracion__estrellas svg:nth-child(2) { animation-delay: 0.12s; }
+.celebracion__estrellas svg:nth-child(3) { animation-delay: 0.24s; }
+.celebracion__estrellas svg:nth-child(4) { animation-delay: 0.36s; }
+.celebracion__estrellas svg:nth-child(5) { animation-delay: 0.48s; }
+.celebracion .boton { margin-top: 6px; min-width: 180px; }
+.chispa { position: absolute; color: var(--estrella); fill: var(--estrella); animation: titila 2.4s ease-in-out infinite; }
+.chispa--1 { top: 22px; left: 26px; }
+.chispa--2 { top: 60px; right: 28px; animation-delay: 0.8s; }
+.chispa--3 { bottom: 90px; left: 34px; animation-delay: 1.4s; }
+
+@keyframes salta {
+  0% { transform: scale(0) rotate(-30deg); }
+  70% { transform: scale(1.3) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebracion__estrellas svg, .chispa { animation: none; }
+}
+
+/* ---------- Pantalla de premios del tutor ---------- */
+.premios-tutor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.premios-tutor__columna { display: flex; flex-direction: column; gap: 26px; }
+.premios-tutor h2 { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 900; }
+.premios-tutor h2 svg { color: var(--primario); }
+.cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.cifra { padding: 14px 8px; border-radius: 18px; background: var(--fondo); text-align: center; }
+.cifra strong { display: block; font-size: 1.6rem; font-weight: 900; }
+.cifra small { color: var(--tinta-suave); font-weight: 800; }
+.segmentado.segmentado--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.historial { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.historial li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--fondo); }
+.historial__texto { flex: 1; min-width: 0; }
+.historial__texto strong { display: block; font-weight: 800; }
+.historial__texto small { color: var(--tinta-suave); font-weight: 700; }
+.historial__valor { text-align: right; font-weight: 800; white-space: nowrap; }
+.historial__valor svg { vertical-align: -3px; color: var(--estrella); fill: var(--estrella); }
+
+@media (max-width: 900px) {
+  .premios-tutor { grid-template-columns: 1fr; }
+}
+
+/* ---------- Teléfono ---------- */
+@media (max-width: 600px) {
+  .premios-resumen { padding: 12px 14px; gap: 8px 14px; font-size: 0.95rem; }
+  .modal.modal--premios { width: 100%; }
+  .premios-saldo { font-size: 1.1rem; }
+  .tiempo-fila { flex-wrap: wrap; }
+  .tiempo-fila .boton { flex: 1 1 100%; }
+  .medalla-mini { width: 34px; height: 34px; }
+  .categoria { gap: 8px; padding: 10px 12px; }
+  .celebracion h2 { font-size: 1.45rem; }
+  .cifras { gap: 6px; }
+}

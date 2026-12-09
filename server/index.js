@@ -2,8 +2,9 @@
 // Se inicia junto con la página con `npm run dev` (escucha en el puerto 3001).
 import express from 'express'
 import { carpetaFotos, leerEstado, guardarApp, borrarApp, guardarActividad, borrarActividad, guardarRegistro, sembrar,
-  guardarAppsDispositivo, iconoDispositivo, sumarUso } from './db.js'
+  guardarAppsDispositivo, iconoDispositivo, sumarUso, guardarRecompensas, registrarCanje } from './db.js'
 import { reglasDelDia } from '../src/utils/reglas.js'
+import { saldoEstrellas, minutosCanjeadosEn } from '../src/utils/recompensas.js'
 import { hoyISO } from '../src/utils/fechas.js'
 import { geminiConfigurado, modeloGemini, validarConGemini } from './gemini.js'
 
@@ -48,6 +49,29 @@ app.put('/api/registros/:id/:fecha', cambio((req) => {
   guardarRegistro(Number(req.params.id), req.params.fecha, req.body)
 }))
 
+// ---------- Recompensas ----------
+// El tutor cambia el precio de las estrellas y el tope diario de minutos extra
+app.put('/api/recompensas', cambio((req) => guardarRecompensas(req.body)))
+
+// El niño canjea estrellas por minutos extra en una app. TODO se valida aquí, no en la página,
+// y usa la fecha del servidor. Los errores son códigos cortos que la página convierte en texto:
+//   recompensas-apagadas | app-no-controlada | retos-pendientes | sin-limite | sin-saldo | tope-diario
+app.post('/api/canjes', cambio((req) => {
+  const estado = leerEstado()
+  const config = estado.recompensas
+  const fecha = hoyISO()
+  if (!config.activa) throw new Error('recompensas-apagadas')
+
+  const regla = reglasDelDia(estado, fecha).find((r) => r.paquete === req.body?.paquete)
+  if (!regla) throw new Error('app-no-controlada')
+  if (!regla.libre) throw new Error('retos-pendientes')   // el tiempo extra nunca sustituye a los retos
+  if (regla.restantes === null) throw new Error('sin-limite') // hoy esa app no tiene límite, no hace falta
+  if (saldoEstrellas(estado) < config.estrellas) throw new Error('sin-saldo')
+  if (minutosCanjeadosEn(estado, fecha) + config.minutos > config.topeMinutos) throw new Error('tope-diario')
+
+  registrarCanje({ fecha, paquete: regla.paquete, minutos: config.minutos, estrellas: config.estrellas })
+}))
+
 // ---------- Teléfono del niño (app de Android) ----------
 app.post('/api/dispositivo/apps', cambio((req) => guardarAppsDispositivo(req.body?.apps)))
 app.get('/api/dispositivo/icono/:paquete', (req, res) => {
@@ -56,7 +80,8 @@ app.get('/api/dispositivo/icono/:paquete', (req, res) => {
   res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }).send(Buffer.from(icono))
 })
 
-// Lo que el teléfono debe hacer hoy con cada app (lo consulta el servicio de bloqueo cada pocos segundos)
+// Lo que el teléfono debe hacer hoy con cada app (lo consulta el servicio de bloqueo cada pocos segundos).
+// "restantes" ya incluye los minutos extra canjeados con estrellas.
 app.get('/api/dispositivo/reglas', (req, res) => {
   const fecha = hoyISO()
   const apps = reglasDelDia(leerEstado(), fecha)

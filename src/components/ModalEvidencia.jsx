@@ -5,9 +5,12 @@ import {
 import { useAster } from '../context/AsterContext'
 import { api } from '../api'
 import { bloques, iconos, etiquetasNino } from '../data/catalogo'
+import { textosNino } from '../data/textosNino.js'
 import { sinRevision } from '../utils/ia'
 import { fotoDeVideo, fotoDeArchivo } from '../utils/foto'
 import FotoEvidencia from './FotoEvidencia'
+
+const t = textosNino.evidencia
 
 export default function ModalEvidencia({ actividad: actividadActual, alCerrar }) {
   // Copia fija de la actividad: la lista se vuelve a crear con cada cambio del servidor
@@ -23,6 +26,7 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
 
   const Icono = iconos[actividad.icono]
   const etiqueta = ia && etiquetasNino[ia.estatus]
+  const motivo = ia && t.motivo(ia)
 
   // Encender la cámara mientras se está en el paso de foto
   useEffect(() => {
@@ -107,13 +111,13 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
       onClick={(e) => e.target === e.currentTarget && alCerrar()}
       role="dialog"
       aria-modal="true"
-      aria-label={`Evidencia: ${actividad.nombre}`}
+      aria-label={t.etiqueta(actividad.nombre)}
     >
       <div className="modal" style={{ '--color': bloques[actividad.bloque].color }}>
         <header className="modal__cabecera">
           <div className="actividad__icono"><Icono size={28} /></div>
           <h2>{actividad.nombre}</h2>
-          <button className="boton-icono" onClick={alCerrar} aria-label="Cerrar">
+          <button className="boton-icono" onClick={alCerrar} aria-label={t.cerrar}>
             <X size={22} />
           </button>
         </header>
@@ -122,23 +126,23 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
           <>
             <div className="visor">
               <video ref={video} autoPlay playsInline muted className={camara === 'lista' ? '' : 'oculto'} />
-              {camara === 'iniciando' && <p className="visor__aviso">Abriendo cámara…</p>}
+              {camara === 'iniciando' && <p className="visor__aviso">{t.abriendoCamara}</p>}
               {camara === 'sin-camara' && (
                 <p className="visor__aviso">
                   <CameraOff size={40} strokeWidth={1.5} />
-                  Toca el botón para tomar la foto.
+                  {t.sinCamara}
                 </p>
               )}
             </div>
             <div className="pista">
               <Info size={20} />
-              <span><strong>Muestra:</strong> {actividad.evidenciaEsperada}</span>
+              <span><strong>{t.muestra}</strong> {actividad.evidenciaEsperada}</span>
             </div>
             <div className="camara__controles">
-              <button className="boton-icono boton-icono--grande" onClick={() => archivo.current?.click()} aria-label="Subir una foto">
+              <button className="boton-icono boton-icono--grande" onClick={() => archivo.current?.click()} aria-label={t.subirFoto}>
                 <Upload size={24} />
               </button>
-              <button className="obturador" onClick={tomarFoto} aria-label="Tomar foto" />
+              <button className="obturador" onClick={tomarFoto} aria-label={t.tomarFoto} />
               <span className="boton-icono--grande" aria-hidden="true" />
             </div>
             <input ref={archivo} type="file" accept="image/*" capture="environment" hidden onChange={alElegirArchivo} />
@@ -148,7 +152,7 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
         {paso === 'revisando' && (
           <div className="revisando">
             <div className="giro" />
-            <h3>Revisando…</h3>
+            <h3>{t.revisando}</h3>
           </div>
         )}
 
@@ -160,18 +164,18 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
                 <etiqueta.Icono size={20} />
                 {etiqueta.texto}
               </span>
-              <p className="motivo">{ia.motivo}</p>
+              {motivo && <p className="motivo">{motivo}</p>}
               <p className="nota">
                 <ShieldCheck size={18} />
-                <span>Mamá o papá dan el sí final.</span>
+                <span>{t.mamaPapa}</span>
               </p>
             </div>
             <div className="acciones">
               <button className="boton boton--fantasma" onClick={repetir}>
-                <RotateCcw size={20} /> Otra vez
+                <RotateCcw size={20} /> {t.otraVez}
               </button>
               <button className="boton" onClick={enviar}>
-                <Send size={20} /> Enviar
+                <Send size={20} /> {t.enviar}
               </button>
             </div>
           </>

@@ -5,6 +5,7 @@ import { mkdirSync, rmSync, writeFileSync, existsSync, unlinkSync } from 'node:f
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { appsIniciales, actividadesIniciales } from '../src/data/semilla.js'
+import { RECOMPENSAS_INICIALES } from '../src/utils/recompensas.js'
 
 const carpeta = process.env.ASTER_DATOS || join(dirname(fileURLToPath(import.meta.url)), 'datos')
 export const carpetaFotos = join(carpeta, 'fotos')
@@ -46,6 +47,14 @@ db.exec(`
     segundos INTEGER NOT NULL DEFAULT 0, -- tiempo que el niño usó la app ese día
     PRIMARY KEY (fecha, paquete)
   );
+  CREATE TABLE IF NOT EXISTS canjes (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha     TEXT NOT NULL,         -- día en que se canjeó, 'AAAA-MM-DD'
+    paquete   TEXT NOT NULL,         -- app que recibió el tiempo extra
+    minutos   INTEGER NOT NULL,      -- minutos extra que se ganaron
+    estrellas INTEGER NOT NULL,      -- estrellas que costó (queda guardado aunque el tutor cambie el precio)
+    creado_en TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS ajustes (
     clave TEXT PRIMARY KEY,
     valor TEXT
@@ -59,7 +68,8 @@ if (!columnas.includes('mensaje')) db.exec('ALTER TABLE registros ADD COLUMN men
 const json = (texto) => (texto ? JSON.parse(texto) : null)
 
 export function sembrar() {
-  db.exec('DELETE FROM apps; DELETE FROM actividades; DELETE FROM registros; DELETE FROM uso;')
+  db.exec('DELETE FROM apps; DELETE FROM actividades; DELETE FROM registros; DELETE FROM uso; DELETE FROM canjes;')
+  db.exec("DELETE FROM ajustes WHERE clave = 'recompensas'")
   rmSync(carpetaFotos, { recursive: true, force: true })
   mkdirSync(carpetaFotos, { recursive: true })
   appsIniciales.forEach(guardarApp)
@@ -99,7 +109,37 @@ export function leerEstado() {
   }
   const uso = {}
   for (const u of db.prepare('SELECT * FROM uso').all()) uso[`${u.fecha}|${u.paquete}`] = u.segundos
-  return { apps, actividades, registros, dispositivo, uso }
+  const canjes = db.prepare('SELECT id, fecha, paquete, minutos, estrellas FROM canjes ORDER BY id').all()
+    .map((c) => ({ ...c }))
+  const recompensas = {
+    ...RECOMPENSAS_INICIALES,
+    ...json(db.prepare("SELECT valor FROM ajustes WHERE clave = 'recompensas'").get()?.valor),
+  }
+  return { apps, actividades, registros, dispositivo, uso, canjes, recompensas }
+}
+
+// ---------- Recompensas ----------
+const entero = (valor, minimo, maximo, nombre) => {
+  const n = Number(valor)
+  if (!Number.isInteger(n) || n < minimo || n > maximo) throw new Error(`${nombre}-invalido`)
+  return n
+}
+
+// Ajustes que el tutor puede cambiar. Aplican desde ese momento; los canjes ya hechos no cambian.
+export function guardarRecompensas(c) {
+  const config = {
+    activa: Boolean(c?.activa),
+    estrellas: entero(c?.estrellas, 1, 50, 'estrellas'),
+    minutos: entero(c?.minutos, 1, 60, 'minutos'),
+    topeMinutos: entero(c?.topeMinutos, 0, 120, 'tope'),
+  }
+  db.prepare("INSERT OR REPLACE INTO ajustes (clave, valor) VALUES ('recompensas', ?)").run(JSON.stringify(config))
+}
+
+// Guarda un canje ya validado por el servidor (ver /api/canjes)
+export function registrarCanje({ fecha, paquete, minutos, estrellas }) {
+  db.prepare('INSERT INTO canjes (fecha, paquete, minutos, estrellas, creado_en) VALUES (?, ?, ?, ?, ?)')
+    .run(fecha, paquete, minutos, estrellas, new Date().toISOString())
 }
 
 // Lista de apps instaladas que manda la app de Android del niño (reemplaza la anterior)

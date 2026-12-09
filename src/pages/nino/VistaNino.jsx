@@ -6,7 +6,8 @@ import {
 } from 'lucide-react'
 import { useAster } from '../../context/AsterContext'
 import { bloques, iconos } from '../../data/catalogo'
-import { hoyISO, formatoHora } from '../../utils/fechas'
+import { textosNino } from '../../data/textosNino.js'
+import { hoyISO, formatoHora, textoTiempo } from '../../utils/fechas'
 import Mascota from '../../components/Mascota'
 import ModalEvidencia from '../../components/ModalEvidencia'
 import PantallaBloqueo from '../../components/PantallaBloqueo'
@@ -14,22 +15,10 @@ import IconoApp from '../../components/IconoApp'
 import { api } from '../../api'
 import { esAppNativa, leerAppsInstaladas } from '../../utils/nativo'
 import PermisosBloqueo from '../../components/PermisosBloqueo'
-import { textoTiempo } from '../../utils/fechas'
 
-// Textos para niños desde 7 años: frases cortas, solo lo esencial
-const estadosNino = {
-  revision: { texto: 'Esperando', Icono: Hourglass },
-  aprobada: { texto: '¡Hecho!', Icono: CircleCheck },
-}
-
-function mensajeDeAstri(total, aprobadas, pendientes, otraFoto) {
-  if (otraFoto > 0) return 'Tienes un mensaje. Mira abajo.'
-  if (total === 0) return '¡Hoy es día libre!'
-  if (aprobadas === total) return '¡Lo lograste!'
-  if (pendientes === 0) return '¡Listo! Ya lo van a ver.'
-  if (pendientes === total) return `¡Hola! Hoy tienes ${total} retos.`
-  return `¡Muy bien! ${pendientes === 1 ? 'Te falta 1.' : `Te faltan ${pendientes}.`}`
-}
+// Los textos del niño viven en src/data/textosNino.js (frases cortas, palabras sencillas)
+const t = textosNino
+const iconosEstadoNino = { revision: Hourglass, aprobada: CircleCheck }
 
 export default function VistaNino() {
   const { appsEn, actividadesDelDia, progresoApps, estrellas } = useAster()
@@ -81,10 +70,10 @@ export default function VistaNino() {
         <Sparkle className="destello destello--2" size={14} aria-hidden="true" />
         <Mascota />
         <div className="globo">
-          <small>Astri dice:</small>
-          <p>{mensajeDeAstri(retos.length, aprobadas, pendientes, otraFoto)}</p>
+          <small>{t.astri.titulo}</small>
+          <p>{t.astri.mensaje({ total: retos.length, aprobadas, pendientes, otraFoto })}</p>
         </div>
-        <div className="chip-estrellas" aria-label={`${estrellas} estrellas`}>
+        <div className="chip-estrellas" aria-label={t.inicio.estrellas(estrellas)}>
           <Star size={24} /> {estrellas}
         </div>
       </header>
@@ -94,12 +83,12 @@ export default function VistaNino() {
       {/* ---------- Carrusel de apps ---------- */}
       <section className="seccion" aria-labelledby="titulo-apps">
         <div className="seccion__cabecera">
-          <h2 id="titulo-apps">Mis apps</h2>
+          <h2 id="titulo-apps">{t.inicio.misApps}</h2>
           <div className="carrusel__flechas">
-            <button className="boton-icono" onClick={() => mover(-1)} aria-label="Ver apps anteriores">
+            <button className="boton-icono" onClick={() => mover(-1)} aria-label={t.inicio.atras}>
               <ChevronLeft size={22} />
             </button>
-            <button className="boton-icono" onClick={() => mover(1)} aria-label="Ver más apps">
+            <button className="boton-icono" onClick={() => mover(1)} aria-label={t.inicio.adelante}>
               <ChevronRight size={22} />
             </button>
           </div>
@@ -113,17 +102,17 @@ export default function VistaNino() {
                 key={app.id}
                 className={'app-carrusel' + (libre && motivo !== 'tiempo' ? ' app-carrusel--libre' : '')}
                 onClick={() => setAppAbierta(app.id)}
-                aria-label={`${app.nombre}: ${libre ? 'desbloqueada' : `${hechas} de ${requeridas.length} retos`}`}
+                aria-label={t.appTarjeta.etiqueta(app.nombre, libre, hechas, requeridas.length)}
               >
                 <span className="app-carrusel__candado">{libre && motivo !== 'tiempo' ? <LockOpen size={18} /> : <Lock size={18} />}</span>
                 <span className="app-carrusel__icono"><IconoApp app={app} size={40} strokeWidth={1.8} /></span>
                 <strong>{app.nombre}</strong>
                 <span className="avance"><span className="avance__valor" style={{ width: `${porcentaje}%` }} /></span>
                 <small>
-                  {motivo === 'tiempo' ? 'Sin tiempo hoy'
-                    : !libre ? `${hechas} de ${requeridas.length}`
-                    : restantes === null ? '¡Libre!'
-                    : `¡Lista! ${textoTiempo(restantes)}`}
+                  {motivo === 'tiempo' ? t.appTarjeta.sinTiempo
+                    : !libre ? t.appTarjeta.avance(hechas, requeridas.length)
+                    : restantes === null ? t.appTarjeta.libre
+                    : t.appTarjeta.lista(textoTiempo(restantes))}
                 </small>
               </button>
             )
@@ -134,16 +123,16 @@ export default function VistaNino() {
       {/* ---------- Retos de hoy ---------- */}
       <section className="seccion" aria-labelledby="titulo-retos">
         <div className="seccion__cabecera">
-          <h2 id="titulo-retos">Mis retos</h2>
-          <span className="seccion__cuenta">{aprobadas} de {retos.length}</span>
+          <h2 id="titulo-retos">{t.inicio.misRetos}</h2>
+          <span className="seccion__cuenta">{t.inicio.cuenta(aprobadas, retos.length)}</span>
         </div>
 
-        {retos.length === 0 && <p className="vacio-chico">Hoy no hay retos.</p>}
+        {retos.length === 0 && <p className="vacio-chico">{t.inicio.sinRetos}</p>}
 
         <div className="lista">
           {retos.map((a) => {
             const Icono = iconos[a.icono]
-            const estado = estadosNino[a.estado]
+            const EstadoIcono = iconosEstadoNino[a.estado]
             const repetir = a.estado === 'pendiente' && a.mensaje
             const despierta = apps.filter((app) => a.apps.includes(app.id))
             return (
@@ -155,12 +144,12 @@ export default function VistaNino() {
                   <div className="actividad__meta">
                     <span className="meta-item"><Clock size={16} /> {formatoHora(a.hora)}</span>
                     {a.estrellas > 0 && (
-                      <span className="meta-item meta-item--estrellas" aria-label={`Vale ${a.estrellas} estrellas`}>
+                      <span className="meta-item meta-item--estrellas" aria-label={t.inicio.valeEstrellas(a.estrellas)}>
                         <Star size={16} /> {a.estrellas}
                       </span>
                     )}
                     {despierta.length > 0 && (
-                      <span className="meta-item" title="Apps que despierta">
+                      <span className="meta-item" title={t.inicio.appsQueAbres}>
                         <LockOpen size={16} />
                         {despierta.map((app) => <IconoApp key={app.id} app={app} size={16} />)}
                       </span>
@@ -172,11 +161,13 @@ export default function VistaNino() {
                 </div>
                 {a.estado === 'pendiente' ? (
                   <button className="boton boton--chico" onClick={() => setConFoto(a.id)}>
-                    {repetir ? <><RotateCcw size={20} /> Otra foto</> : <><Camera size={20} /> Tomar foto</>}
+                    {repetir
+                      ? <><RotateCcw size={20} /> {t.inicio.otraFoto}</>
+                      : <><Camera size={20} /> {t.inicio.tomarFoto}</>}
                   </button>
                 ) : (
                   <span className={`estado estado--${a.estado}`}>
-                    <estado.Icono size={18} /> {estado.texto}
+                    <EstadoIcono size={18} /> {t.inicio.estados[a.estado]}
                   </span>
                 )}
               </article>

@@ -1,5 +1,3 @@
-// Revisión de la foto con Gemini. La clave vive SOLO en el servidor (archivo .env),
-// nunca en el navegador, para que nadie pueda copiarla desde la página.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
@@ -25,7 +23,7 @@ const esquema = {
   properties: {
     estatus: { type: 'STRING', enum: ['probable', 'dudosa', 'no_cumplida'] },
     confianza: { type: 'INTEGER', description: 'De 0 a 100' },
-    motivo: { type: 'STRING', description: 'Frase muy corta y fácil, para un niño de 7 años' },
+    motivo: { type: 'STRING', description: 'Una frase muy corta (máximo 7 palabras) con palabras de todos los días, para un niño de 7 años' },
   },
   required: ['estatus', 'confianza', 'motivo'],
 }
@@ -41,7 +39,12 @@ function instrucciones(nombre, evidenciaEsperada) {
     '- "dudosa": se ve algo relacionado pero no es claro (foto borrosa, oscura, incompleta).',
     '- "no_cumplida": la foto no tiene relación con lo que se pidió.',
     'Sé flexible con fotos tomadas por niños (encuadres raros, poca luz). No describas a la persona ni su físico.',
-    'Escribe "motivo" en español de México para un niño de 7 años: máximo 8 palabras, palabras sencillas, tono amable.',
+    'Escribe "motivo" en español de México para un niño de 7 años que apenas está aprendiendo a leer:',
+    '- Una sola frase de máximo 7 palabras, con palabras de todos los días y hablándole de "tú".',
+    '- No uses palabras difíciles como evidencia, actividad, fotografía, imagen, encuadre, nitidez o iluminación. Di "foto", "reto" y "luz".',
+    '- Si es "probable": felicítalo con cariño.',
+    '- Si es "dudosa": dile qué hacer para mejorar la foto, con una instrucción corta (por ejemplo, acercarse o poner más luz).',
+    '- Si es "no_cumplida": dile con cariño que todavía no se ve el reto y que lo intente otra vez. Nunca lo regañes ni uses palabras negativas fuertes.',
   ].join('\n')
 }
 

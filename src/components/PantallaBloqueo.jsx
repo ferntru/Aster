@@ -1,16 +1,13 @@
 import { useEffect } from 'react'
 import { Lock, LockOpen, X, ArrowDown, CircleDashed, Hourglass, CircleCheck } from 'lucide-react'
 import { iconos } from '../data/catalogo'
+import { textosNino } from '../data/textosNino.js'
 import IconoApp from './IconoApp'
 import { textoTiempo } from '../utils/fechas'
 import { abrirAppNativa, esAppNativa } from '../utils/nativo'
 
+const t = textosNino.bloqueo
 const iconosEstado = { pendiente: CircleDashed, revision: Hourglass, aprobada: CircleCheck }
-const pistas = {
-  pendiente: 'Falta',
-  revision: 'Esperando',
-  aprobada: '¡Listo!',
-}
 
 export default function PantallaBloqueo({ app, requeridas, libre, motivo = null, restantes = null, alCerrar }) {
   const sinTiempo = motivo === 'tiempo'
@@ -29,8 +26,8 @@ export default function PantallaBloqueo({ app, requeridas, libre, motivo = null,
   }, [alCerrar])
 
   return (
-    <div className="bloqueo" role="dialog" aria-modal="true" aria-label={`Pantalla de bloqueo de ${app.nombre}`}>
-      <button className="boton-icono bloqueo__cerrar" onClick={alCerrar} aria-label="Cerrar">
+    <div className="bloqueo" role="dialog" aria-modal="true" aria-label={t.etiqueta(app.nombre)}>
+      <button className="boton-icono bloqueo__cerrar" onClick={alCerrar} aria-label={t.cerrar}>
         <X size={22} />
       </button>
 
@@ -42,12 +39,12 @@ export default function PantallaBloqueo({ app, requeridas, libre, motivo = null,
           <span className="bloqueo__sello">{despierta ? <LockOpen size={20} /> : <Lock size={20} />}</span>
         </div>
 
-        <h2>{sinTiempo ? 'Se acabó el tiempo' : despierta ? `¡${app.nombre} despertó!` : `${app.nombre} está dormido`}</h2>
+        <h2>{sinTiempo ? t.tituloSinTiempo : despierta ? t.tituloDespierta(app.nombre) : t.tituloDormida(app.nombre)}</h2>
         <p className="bloqueo__texto">
-          {sinTiempo ? 'Mañana hay más.'
-            : !despierta ? 'Haz estos retos:'
-            : restantes === null ? '¡Puedes usarla!'
-            : `¡Tienes ${textoTiempo(restantes)}!`}
+          {sinTiempo ? t.textoSinTiempo
+            : !despierta ? t.textoRetos
+            : restantes === null ? t.textoLibre
+            : t.textoConTiempo(textoTiempo(restantes))}
         </p>
 
         {!libre && (
@@ -60,7 +57,7 @@ export default function PantallaBloqueo({ app, requeridas, libre, motivo = null,
                   <IconoReto size={24} />
                   <div>
                     <strong>{r.nombre}</strong>
-                    <small>{pistas[r.estado]}</small>
+                    <small>{t.pistas[r.estado]}</small>
                   </div>
                   <IconoEstado size={22} />
                 </li>
@@ -71,16 +68,16 @@ export default function PantallaBloqueo({ app, requeridas, libre, motivo = null,
 
         <div className="bloqueo__acciones">
           {sinTiempo ? null : despierta ? (
-            <button className="boton boton--claro" onClick={abrir}>Abrir {app.nombre}</button>
+            <button className="boton boton--claro" onClick={abrir}>{t.abrir(app.nombre)}</button>
           ) : (
             <button className="boton boton--claro" onClick={alCerrar}>
-              Ver retos <ArrowDown size={20} />
+              {t.verRetos} <ArrowDown size={20} />
             </button>
           )}
-          <button className="boton boton--vidrio" onClick={alCerrar}>Cerrar</button>
+          <button className="boton boton--vidrio" onClick={alCerrar}>{t.cerrar}</button>
         </div>
 
-        {despierta && !nativa && <p className="bloqueo__nota">Demo: aquí se abriría {app.nombre}.</p>}
+        {despierta && !nativa && <p className="bloqueo__nota">{t.demo(app.nombre)}</p>}
       </div>
     </div>
   )

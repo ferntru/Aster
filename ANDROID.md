@@ -78,10 +78,36 @@ npm run android:abrir
 ## Si algo falla
 
 - **Pantalla en blanco o "no se puede conectar"**: revisa que `npm run dev:telefono` esté corriendo y que la IP
-  de la PC siga siendo `192.168.100.26` (`ipconfig` en PowerShell). Si cambió:
+  de la PC siga siendo `192.168.100.7` (`ipconfig` en PowerShell). Si cambió:
   ```powershell
   $env:ASTER_URL='http://NUEVA-IP:5173'; npm run android:sync
   ```
   y vuelve a darle **Run ▶**.
 - **El teléfono no aparece en Android Studio**: desconecta y conecta el cable, y revisa que aceptaste el aviso de depuración USB.
 - **Windows pregunta por el firewall** para Node.js: permite el acceso en **redes privadas**.
+
+## Dónde queda el APK (proyecto en OneDrive)
+
+OneDrive bloqueaba los archivos que Gradle genera ("Unable to delete directory", "not a regular file").
+Por eso, cuando el proyecto está dentro de OneDrive, la compilación se guarda fuera, en
+`C:\Users\<usuario>\AsterBuild` (se puede cambiar con la variable `ASTER_BUILD_DIR`). El APK queda en:
+
+```
+%USERPROFILE%\AsterBuild\app\outputs\apk\debug\app-debug.apk
+```
+
+El ícono de la app es Astri sobre un cielo morado con estrellas (`res/mipmap-*`). El mismo dibujo
+está en `public/icono-aster.svg` y se usa como ícono de la pestaña del navegador.
+
+## Aster en internet (Render)
+
+Para que la app funcione fuera de casa, el servidor corre en Render con `render.yaml`:
+
+1. Sube el código a GitHub.
+2. En render.com: **New → Blueprint**, elige el repositorio y Render lee `render.yaml`.
+3. Escribe en el panel las variables `GEMINI_API_KEY` (tu clave de Gemini) y `ASTER_CLAVE` (la clave para entrar a Aster).
+4. Cuando Render dé la dirección (`https://….onrender.com`), compila la app apuntando a ella:
+   `$env:ASTER_URL='https://….onrender.com'; npm run android:sync` y luego `gradlew assembleDebug`.
+
+Con `ASTER_CLAVE` puesta, cada teléfono o navegador pide la clave una sola vez. En la PC, sin esa variable, no se pide nada.
+Limitaciones del plan gratis: se duerme tras 15 min sin uso (tarda ~1 min en despertar) y borra los datos y fotos cada vez que se reinicia.

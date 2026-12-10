@@ -17,7 +17,7 @@ const avisos = {
   modelo: 'el modelo de Gemini configurado no existe',
   tiempo: 'Gemini tardó demasiado en responder',
   'gemini-caido': 'Gemini no está disponible en este momento',
-  'sin-foto': 'es una foto de ejemplo',
+  'sin-foto': 'no hay foto',
   'sin-servidor': 'no hay conexión con el servidor',
   error: 'Gemini no respondió',
 }
@@ -28,3 +28,13 @@ export function textoFuenteIA(ia) {
   const aviso = avisos[ia?.aviso]
   return aviso ? `Sin revisión automática: ${aviso}` : 'Sin revisión automática'
 }
+
+// Confianza mínima para no mostrarle ayuda al niño
+export const CONFIANZA_MINIMA = 70
+
+// ¿La foto no alcanzó? (no se ve el reto, no se ve claro, o la IA tiene poca confianza)
+export const necesitaAyuda = (ia) =>
+  Boolean(ia) && ia.fuente === 'gemini' && (ia.estatus !== 'probable' || (ia.confianza ?? 0) < CONFIANZA_MINIMA)
+
+// Imagen de un pictograma de ARASAAC (pictogramas para comunicación aumentativa, licencia CC BY-NC-SA)
+export const urlPictograma = (id) => `https://static.arasaac.org/pictograms/${id}/${id}_300.png`

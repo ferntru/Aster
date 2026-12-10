@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { ServerCrash } from 'lucide-react'
+import { KeyRound, ServerCrash } from 'lucide-react'
 import { infoApp as infoAppSimulada } from '../data/dispositivo'
 import { hoyISO, mananaISO, tocaEnFecha } from '../utils/fechas'
 import { versionEn, conCambios, yaEmpezo } from '../utils/versiones'
@@ -21,15 +21,31 @@ const AsterContext = createContext(null)
 export function AsterProvider({ children }) {
   const [estado, setEstado] = useState(null)
   const [sinServidor, setSinServidor] = useState(false)
+  const [pideClave, setPideClave] = useState(false) // el servidor en internet pide clave de acceso
+  const [clave, setClave] = useState('')
+  const [errorClave, setErrorClave] = useState(null)
 
   const recargar = useCallback(async () => {
     try {
       setEstado(await api.estado())
       setSinServidor(false)
-    } catch {
-      setSinServidor(true)
+      setPideClave(false)
+    } catch (error) {
+      if (error.codigo === 'sin-acceso') setPideClave(true)
+      else setSinServidor(true)
     }
   }, [])
+
+  const entrar = async (evento) => {
+    evento.preventDefault()
+    setErrorClave(null)
+    try {
+      await api.entrar(clave)
+      window.location.reload() // vuelve a abrir todo (también los avisos en vivo) ya con acceso
+    } catch (error) {
+      setErrorClave(error.codigo === 'clave-incorrecta' ? 'Esa clave no es correcta.' : 'No se pudo conectar. Intenta otra vez.')
+    }
+  }
 
   useEffect(() => {
     // Primera carga y luego cada vez que el servidor avise de un cambio
@@ -50,11 +66,21 @@ export function AsterProvider({ children }) {
   if (!estado) {
     return (
       <div className="cargando">
-        {sinServidor ? (
+        {pideClave ? (
+          <form className="acceso" onSubmit={entrar}>
+            <KeyRound size={48} />
+            <h1>Clave de Aster</h1>
+            <p>Escribe la clave que te dio el tutor. Solo se pide una vez en este teléfono.</p>
+            <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoFocus
+              aria-label="Clave de acceso" autoComplete="current-password" />
+            {errorClave && <small className="error">{errorClave}</small>}
+            <button className="boton" type="submit" disabled={!clave.trim()}>Entrar</button>
+          </form>
+        ) : sinServidor ? (
           <>
             <ServerCrash size={48} />
             <h1>No hay conexión con el servidor de Aster</h1>
-            <p>Revisa que esté corriendo <code>npm run dev</code> (inicia la página y el servidor juntos).</p>
+            <p>Revisa tu conexión a internet e intenta otra vez.</p>
             <button className="boton" onClick={recargar}>Reintentar</button>
           </>
         ) : (
@@ -131,6 +157,10 @@ export function AsterProvider({ children }) {
     )
   }
 
+  // Interruptor del tutor: los cambios aplican desde mañana (true) o desde hoy (false)
+  const cambiosManana = estado.cambiosManana ?? true
+  const inicioCambios = cambiosManana ? mananaISO() : hoyISO()
+
   const guardarEntidad = (campo, entidad) => {
     const existe = estado[campo].some((x) => x.id === entidad.id)
     const lista = existe ? estado[campo].map((x) => (x.id === entidad.id ? entidad : x)) : [...estado[campo], entidad]
@@ -138,10 +168,10 @@ export function AsterProvider({ children }) {
     guardar({ ...estado, [campo]: lista }, peticion)
   }
 
-  // Quita una entidad: si no ha empezado se borra; si ya empezó, deja de aplicar desde mañana
+  // Quita una entidad: si no ha empezado se borra; si ya empezó, deja de aplicar desde mañana (o desde hoy)
   const quitar = (campo, id) => {
     const entidad = estado[campo].find((x) => x.id === id)
-    if (yaEmpezo(entidad)) return guardarEntidad(campo, conCambios(entidad, { eliminada: true }))
+    if (yaEmpezo(entidad)) return guardarEntidad(campo, conCambios(entidad, { eliminada: true }, cambiosManana))
     const peticion = campo === 'apps' ? api.borrarApp(id) : api.borrarActividad(id)
     guardar({ ...estado, [campo]: estado[campo].filter((x) => x.id !== id) }, peticion)
   }
@@ -185,24 +215,29 @@ export function AsterProvider({ children }) {
         revisadaEn: new Date().toISOString(), mensaje: mensaje.trim() || 'Toma otra foto, por favor.',
       }),
 
-    // ----- Actividades (los cambios aplican de mañana en adelante) -----
+    // ----- Actividades (los cambios aplican desde inicioCambios: mañana u hoy) -----
     agregarActividad: (datos) =>
       guardarEntidad('actividades', { id: siguienteId(estado.actividades), versiones: [datos] }),
     editarActividad: (id, cambios) =>
-      guardarEntidad('actividades', conCambios(estado.actividades.find((a) => a.id === id), cambios)),
+      guardarEntidad('actividades', conCambios(estado.actividades.find((a) => a.id === id), cambios, cambiosManana)),
     quitarActividad: (id) => quitar('actividades', id),
 
-    // ----- Apps (los cambios aplican de mañana en adelante) -----
+    // ----- Apps (los cambios aplican desde inicioCambios: mañana u hoy) -----
     agregarApp: (paquete, minutos) => {
       const existente = estado.apps.find((a) => a.paquete === paquete)
       guardarEntidad('apps', existente
-        ? conCambios(existente, { minutos, eliminada: false })
-        : { id: siguienteId(estado.apps), paquete, versiones: [{ desde: mananaISO(), minutos }] })
+        ? conCambios(existente, { minutos, eliminada: false }, cambiosManana)
+        : { id: siguienteId(estado.apps), paquete, versiones: [{ desde: inicioCambios, minutos }] })
     },
-    editarApp: (id, minutos) => guardarEntidad('apps', conCambios(estado.apps.find((a) => a.id === id), { minutos })),
+    editarApp: (id, minutos) => guardarEntidad('apps', conCambios(estado.apps.find((a) => a.id === id), { minutos }, cambiosManana)),
     quitarApp: (id) => quitar('apps', id),
 
     reiniciar: () => api.reiniciar().then(recargar),
+
+    // ----- Interruptor: ¿lo nuevo y los cambios esperan a mañana? -----
+    cambiosManana,
+    inicioCambios,
+    guardarCambiosManana: (activo) => api.guardarCambiosManana(activo).then(recargar),
   }
 
   return (

@@ -18,6 +18,7 @@ const enviar = (metodo, ruta, datos) => pedir(ruta, { method: metodo, body: dato
 
 export const api = {
   estado: () => pedir('/api/estado'),
+  entrar: (clave) => enviar('POST', '/api/entrar', { clave }),
   guardarApp: (app) => enviar('PUT', `/api/apps/${app.id}`, app),
   borrarApp: (id) => enviar('DELETE', `/api/apps/${id}`),
   guardarActividad: (a) => enviar('PUT', `/api/actividades/${a.id}`, a),
@@ -25,10 +26,12 @@ export const api = {
   guardarRegistro: (id, fecha, r) => enviar('PUT', `/api/registros/${id}/${fecha}`, r),
   reiniciar: () => enviar('POST', '/api/reiniciar'),
   validar: (datos) => enviar('POST', '/api/validar', datos),
+  pasos: (datos) => enviar('POST', '/api/pasos', datos),
   reportarApps: (apps) => enviar('POST', '/api/dispositivo/apps', { apps }),
   // Recompensas: canjear estrellas por tiempo extra (el error trae un código en error.codigo)
   canjear: (paquete) => enviar('POST', '/api/canjes', { paquete }),
   guardarRecompensas: (config) => enviar('PUT', '/api/recompensas', config),
+  guardarCambiosManana: (activo) => enviar('PUT', '/api/ajustes/cambios-manana', { activo }),
 }
 
 export function escucharCambios(alCambiar) {

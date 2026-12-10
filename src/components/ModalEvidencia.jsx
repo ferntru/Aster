@@ -6,13 +6,14 @@ import { useAster } from '../context/AsterContext'
 import { api } from '../api'
 import { bloques, iconos, etiquetasNino } from '../data/catalogo'
 import { textosNino } from '../data/textosNino.js'
-import { sinRevision } from '../utils/ia'
+import { sinRevision, necesitaAyuda } from '../utils/ia'
 import { fotoDeVideo, fotoDeArchivo } from '../utils/foto'
 import FotoEvidencia from './FotoEvidencia'
+import PasosAyuda from './PasosAyuda'
 
 const t = textosNino.evidencia
 
-export default function ModalEvidencia({ actividad: actividadActual, alCerrar }) {
+export default function ModalEvidencia({ actividad: actividadActual, alCerrar, pasosPrevios = [] }) {
   // Copia fija de la actividad: la lista se vuelve a crear con cada cambio del servidor
   // y no queremos repetir la revisión por eso
   const [actividad] = useState(actividadActual)
@@ -21,6 +22,7 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
   const [camara, setCamara] = useState('iniciando') // iniciando | lista | sin-camara
   const [foto, setFoto] = useState(null)
   const [ia, setIA] = useState(null)
+  const [pasosAnteriores, setPasosAnteriores] = useState(pasosPrevios) // para recordarlos al tomar otra foto
   const video = useRef(null)
   const archivo = useRef(null)
 
@@ -94,6 +96,7 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
   }
 
   const repetir = () => {
+    if (necesitaAyuda(ia) && ia.pasos?.length) setPasosAnteriores(ia.pasos)
     setFoto(null)
     setIA(null)
     setCamara('iniciando')
@@ -138,6 +141,7 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
               <Info size={20} />
               <span><strong>{t.muestra}</strong> {actividad.evidenciaEsperada}</span>
             </div>
+            <PasosAyuda pasos={pasosAnteriores} titulo={t.recuerda} compacto />
             <div className="camara__controles">
               <button className="boton-icono boton-icono--grande" onClick={() => archivo.current?.click()} aria-label={t.subirFoto}>
                 <Upload size={24} />
@@ -165,17 +169,18 @@ export default function ModalEvidencia({ actividad: actividadActual, alCerrar })
                 {etiqueta.texto}
               </span>
               {motivo && <p className="motivo">{motivo}</p>}
+              {necesitaAyuda(ia) && <PasosAyuda pasos={ia.pasos} alTerminar={repetir} />}
               <p className="nota">
                 <ShieldCheck size={18} />
                 <span>{t.mamaPapa}</span>
               </p>
             </div>
             <div className="acciones">
-              <button className="boton boton--fantasma" onClick={repetir}>
-                <RotateCcw size={20} /> {t.otraVez}
+              <button className="boton boton--fantasma" onClick={repetir} aria-label={t.otraVez}>
+                <RotateCcw size={20} /> <span className="solo-texto">{t.otraVez}</span>
               </button>
-              <button className="boton" onClick={enviar}>
-                <Send size={20} /> {t.enviar}
+              <button className="boton" onClick={enviar} aria-label={t.enviar}>
+                <Send size={20} /> <span className="solo-texto">{t.enviar}</span>
               </button>
             </div>
           </>

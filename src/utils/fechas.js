@@ -69,3 +69,11 @@ export function describirRepeticion(version, inicio = null) {
   }
   return inicio && inicio > hoyISO() ? `${texto}, desde el ${fechaLarga(inicio)}` : texto
 }
+
+// Para el niño no usamos am/pm sino el momento del día:
+// mañana de 12 am a 12 pm, tarde de 12 pm a 8 pm y noche de 8 pm a 12 am.
+export function momentoDelDia(hhmm) {
+  const h = Number(String(hhmm).split(':')[0])
+  return h < 12 ? 'manana' : h < 20 ? 'tarde' : 'noche'
+}
+export const momentoActual = (fecha = new Date()) => momentoDelDia(`${fecha.getHours()}:00`)

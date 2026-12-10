@@ -5,6 +5,7 @@ import {
 import { useAster } from '../../context/AsterContext'
 import { appsInstaladas } from '../../data/dispositivo'
 import IconoApp from '../../components/IconoApp'
+import InterruptorCambios from '../../components/InterruptorCambios'
 import { hoyISO, mananaISO, fechaLarga } from '../../utils/fechas'
 import { ultimaVersion, cambioPendiente, yaEmpezo, versionEn } from '../../utils/versiones'
 
@@ -30,23 +31,16 @@ function ElegirMinutos({ valor, alCambiar }) {
   )
 }
 
-// Modal para agregar una app detectada en el dispositivo (simulado) o cambiar sus minutos
+// Modal para agregar una app del teléfono del niño o cambiar sus minutos
 function ModalApp({ app, alCerrar }) {
-  const { apps, agregarApp, editarApp, infoApp, appsDispositivo, dispositivoActualizado } = useAster()
+  const { apps, agregarApp, editarApp, infoApp, appsDispositivo, dispositivoActualizado, cambiosManana } = useAster()
   const editando = Boolean(app)
-  // Con la app de Android conectada la lista es la real del teléfono; si no, la de ejemplo
+  // Con la app de Android conectada la lista es la real del teléfono; si no, unas apps comunes
   const reales = appsDispositivo.length > 0
-  const [paso, setPaso] = useState(editando ? 'minutos' : reales ? 'lista' : 'buscando') // buscando | lista | minutos
+  const [paso, setPaso] = useState(editando ? 'minutos' : 'lista') // lista | minutos
   const [busqueda, setBusqueda] = useState('')
   const [paquete, setPaquete] = useState(app?.paquete ?? null)
   const [minutos, setMinutos] = useState(editando ? ultimaVersion(app).minutos : 30)
-
-  // Simula la búsqueda de apps instaladas en el dispositivo del niño
-  useEffect(() => {
-    if (paso !== 'buscando') return
-    const t = setTimeout(() => setPaso('lista'), 1400)
-    return () => clearTimeout(t)
-  }, [paso])
 
   useEffect(() => {
     const alTeclear = (e) => e.key === 'Escape' && alCerrar()
@@ -80,30 +74,22 @@ function ModalApp({ app, alCerrar }) {
           <button className="boton-icono" onClick={() => alCerrar()} aria-label="Cerrar"><X size={22} /></button>
         </header>
 
-        {paso === 'buscando' && (
-          <div className="revisando">
-            <div className="giro" />
-            <h3>Buscando apps instaladas…</h3>
-            <p>Revisando el dispositivo de David.</p>
-          </div>
-        )}
-
         {paso === 'lista' && (
           <>
             {reales ? (
               <p className="pista pista--real">
                 <Smartphone size={20} />
                 <span>
-                  <strong>{appsDispositivo.length} apps del teléfono de David.</strong> Revisada: {actualizado}.
-                  La lista se actualiza cada vez que David abre Aster en su teléfono.
+                  <strong>{appsDispositivo.length} apps del teléfono del niño.</strong> Revisada: {actualizado}.
+                  La lista se actualiza cada vez que se abre Aster en su teléfono.
                 </span>
               </p>
             ) : (
               <p className="pista pista--simulado">
                 <Info size={20} />
                 <span>
-                  <strong>Simulado.</strong> Todavía no se conecta el teléfono de David. Esta lista es de ejemplo;
-                  al abrir la app de Aster en su teléfono aparecerán sus apps reales.
+                  <strong>Todavía no se conecta el teléfono del niño.</strong> Abre Aster en su teléfono para ver
+                  sus apps. Mientras, puedes elegir de estas apps comunes.
                 </span>
               </p>
             )}
@@ -152,9 +138,11 @@ function ModalApp({ app, alCerrar }) {
             <p className="pista">
               <Info size={20} />
               <span>
-                {editando && yaEmpezo(app)
-                  ? `El cambio aplica desde mañana (${fechaLarga(mananaISO())}). Hoy se respeta el tiempo actual.`
-                  : `La app quedará bloqueada a partir de mañana (${fechaLarga(mananaISO())}).`}
+                {!cambiosManana
+                  ? (editando && yaEmpezo(app) ? 'El cambio aplica desde hoy, en cuanto lo guardes.' : 'La app quedará bloqueada desde hoy, en cuanto la guardes.')
+                  : editando && yaEmpezo(app)
+                    ? `El cambio aplica desde mañana (${fechaLarga(mananaISO())}). Hoy se respeta el tiempo actual.`
+                    : `La app quedará bloqueada a partir de mañana (${fechaLarga(mananaISO())}).`}
               </span>
             </p>
             <div className="acciones">
@@ -173,11 +161,12 @@ function ModalApp({ app, alCerrar }) {
 }
 
 export default function AppsTutor() {
-  const { apps, actividades, quitarApp, infoApp, progresoApps } = useAster()
+  const { apps, actividades, quitarApp, infoApp, progresoApps, cambiosManana, inicioCambios } = useAster()
+  const cuando = cambiosManana ? 'desde mañana' : 'desde hoy'
   const [modal, setModal] = useState(null) // null | { app: null | app }
   const [aviso, setAviso] = useState(null)
   const hoy = hoyISO()
-  const manana = mananaISO()
+  const manana = inicioCambios
   const hoyPorApp = progresoApps(hoy)
 
   const visibles = apps.filter((a) => {
@@ -191,14 +180,14 @@ export default function AppsTutor() {
 
   const cerrar = (resultado, datos) => {
     setModal(null)
-    if (resultado === 'agregada') setAviso(`${datos.nombre} se agregó con ${datos.minutos} min. Queda bloqueada desde mañana.`)
-    if (resultado === 'editada') setAviso(`${datos.nombre} ahora desbloquea ${datos.minutos} min, desde mañana.`)
+    if (resultado === 'agregada') setAviso(`${datos.nombre} se agregó con ${datos.minutos} min. Queda bloqueada ${cuando}.`)
+    if (resultado === 'editada') setAviso(`${datos.nombre} ahora desbloquea ${datos.minutos} min, ${cuando}.`)
   }
 
   const confirmarQuitar = (app) => {
     const { nombre } = infoApp(app.paquete)
     const texto = yaEmpezo(app)
-      ? `¿Dejar de controlar ${nombre}? Hoy sigue igual y desde mañana ya no estará bloqueada.`
+      ? (cambiosManana ? `¿Dejar de controlar ${nombre}? Hoy sigue igual y desde mañana ya no estará bloqueada.` : `¿Dejar de controlar ${nombre}? Desde hoy ya no estará bloqueada.`)
       : `¿Quitar ${nombre}? Todavía no empieza, así que se borrará.`
     if (window.confirm(texto)) {
       quitarApp(app.id)
@@ -211,12 +200,14 @@ export default function AppsTutor() {
       <header className="pagina-lista__cabecera">
         <div>
           <h1>Apps</h1>
-          <p>Apps del teléfono de David que se desbloquean al cumplir sus retos.</p>
+          <p>Apps del teléfono del niño que se desbloquean al cumplir sus retos.</p>
         </div>
         <button className="boton" onClick={() => setModal({ app: null })}>
           <Plus size={20} /> Agregar app
         </button>
       </header>
+
+      <InterruptorCambios />
 
       {aviso && <p className="exito" role="status"><CircleCheck size={20} /> {aviso}</p>}
 

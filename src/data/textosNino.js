@@ -33,6 +33,7 @@ export const textosNino = {
     cuenta: (hechas, total) => `${hechas} de ${total}`,
     sinRetos: 'Hoy no hay retos.',
     appsQueAbres: 'Apps que abres',
+    despiertas: (n) => (n === 1 ? 'Ayuda para que se despierte:' : 'Ayuda para que se despierten:'),
     valeEstrellas: (n) => `Vale ${n} ${plural(n, 'estrella', 'estrellas')}`,
     tomarFoto: 'Tomar foto',
     otraFoto: 'Otra foto',
@@ -60,11 +61,20 @@ export const textosNino = {
     textoLibre: '¡Puedes usarla!',
     textoConTiempo: (tiempo) => `¡Tienes ${tiempo}!`,
     pistas: { pendiente: 'Falta', revision: 'Esperando', aprobada: '¡Listo!' },
+    // Para el primer reto que falta (se elige una al azar)
+    animo: [
+      '¡Vamos a hacer esto! ¡Ánimo!',
+      '¡Tú puedes con este!',
+      '¡Empecemos por aquí!',
+      '¡Este va primero! ¡Vamos!',
+      '¡Manos a la obra!',
+      '¡Hagámoslo juntos!',
+    ],
+    tocaReto: 'Toca un reto para ver cómo se hace.',
     abrir: (nombre) => `Abrir ${nombre}`,
     verRetos: 'Ver retos',
     ganarTiempo: 'Ganar más tiempo',
     cerrar: 'Cerrar',
-    demo: (nombre) => `Demo: aquí se abriría ${nombre}.`,
   },
 
   // ---------- Foto del reto ----------
@@ -80,6 +90,16 @@ export const textosNino = {
     mamaPapa: 'Mamá o papá dicen si está bien.',
     otraVez: 'Otra vez',
     enviar: 'Enviar',
+    // Ayuda paso a paso cuando la foto no alcanzó
+    hazloAsi: 'Hazlo así:',
+    recuerda: 'Recuerda:',
+    escuchar: 'Escuchar',
+    paso: (n) => `Paso ${n}`,
+    pasoDe: (n, total) => `${n} de ${total}`,
+    siguiente: 'Siguiente',
+    atras: 'Atrás',
+    tomarOtra: 'Tomar otra foto',
+    creditoPictogramas: 'Dibujos: Sergio Palao, ARASAAC (CC BY-NC-SA).',
     // Lo que se le dice al niño según lo que opinó la IA
     etiquetas: {
       probable: '¡Se ve bien!',
@@ -103,6 +123,7 @@ export const textosNino = {
     estrellas: {
       tienes: (n) => `Tienes ${n} ${plural(n, 'estrella', 'estrellas')}`,
     },
+    marcador: { estrellas: 'Estrellas', racha: 'Días seguidos' },
     racha: {
       titulo: 'Mi racha',
       dias: (n) => (n === 0 ? 'Empieza hoy' : `${n} ${plural(n, 'día seguido', 'días seguidos')}`),
@@ -124,6 +145,7 @@ export const textosNino = {
         tope: 'Hoy ya llegaste al tope.',
       },
       listo: (minutos, app) => `¡Listo! +${minutos} min en ${app}.`,
+      elige: 'Toca una app:',
       apagado: 'El tiempo extra está apagado.',
       // Códigos que manda el servidor cuando no deja canjear
       errores: {
@@ -137,7 +159,7 @@ export const textosNino = {
       error: 'Algo salió mal. Intenta otra vez.',
     },
     insignias: {
-      titulo: 'Mis insignias',
+      titulo: 'Mis medallas',
       categorias: 'Por categoría',
       especiales: 'Rachas y días perfectos',
       niveles: { bronce: 'Bronce', plata: 'Plata', oro: 'Oro' },
@@ -162,6 +184,30 @@ export const textosNino = {
   },
 
   // ---------- Leer en voz alta e imágenes (mantén presionado 3 segundos) ----------
+  // Barra de juego de arriba (se lee en voz alta al mantener presionado)
+  juego: {
+    estrellas: (n) => `${n} ${plural(n, 'estrella', 'estrellas')}. Ver mis premios.`,
+    racha: (n) => `${n} ${plural(n, 'día seguido', 'días seguidos')}. Ver mis premios.`,
+    medallas: (n) => `${n} ${plural(n, 'medalla', 'medallas')}. Ver mis premios.`,
+    barra: (hechos, total) => `Retos de hoy: ${hechos} de ${total}`,
+    dia: 'Modo día',
+    noche: 'Modo noche',
+  },
+  // Paso a paso de un reto (desde la pantalla de app dormida)
+  pasosReto: {
+    cargando: 'Astri está pensando…',
+    tomarFoto: 'Tomar foto',
+    cerrar: 'Cerrar',
+    // Si no hay internet o IA, unos pasos sencillos que sirven para cualquier reto
+    genericos: [
+      { texto: 'Mira bien tu reto', emoji: '👀', pictograma: null },
+      { texto: 'Hazlo con calma', emoji: '💪', pictograma: null },
+      { texto: 'Toma la foto', emoji: '📸', pictograma: 7107 },
+    ],
+  },
+
+  // Momento del día (en lugar de horas con am/pm)
+  momentos: { manana: 'Mañana', tarde: 'Tarde', noche: 'Noche' },
   lector: {
     ayuda: 'Mantén presionado para escuchar.',
     masImagenes: 'Ver más imágenes',

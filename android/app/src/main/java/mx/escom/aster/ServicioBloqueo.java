@@ -234,6 +234,9 @@ public class ServicioBloqueo extends Service {
         conexion.setRequestMethod(metodo);
         conexion.setConnectTimeout(4000);
         conexion.setReadTimeout(4000);
+        // Si el servidor está en internet pide clave: se usa la misma cookie que guardó la página
+        String cookie = android.webkit.CookieManager.getInstance().getCookie(direccion);
+        if (cookie != null && !cookie.isEmpty()) conexion.setRequestProperty("Cookie", cookie);
         if (cuerpo != null) {
             conexion.setDoOutput(true);
             conexion.setRequestProperty("Content-Type", "application/json");

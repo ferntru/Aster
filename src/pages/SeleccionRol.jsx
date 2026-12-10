@@ -3,21 +3,20 @@ import { Baby, ShieldCheck, RotateCcw, ExternalLink } from 'lucide-react'
 import { useAster } from '../context/AsterContext'
 import { esAppNativa } from '../utils/nativo'
 
-// PANTALLA TEMPORAL: solo sirve para la demo, para abrir la vista del niño
-// y la del tutor en dos pestañas del navegador. Se quitará cuando haya inicio de sesión.
+// Elegir vista en la computadora (en el teléfono del niño entra directo a su vista).
+// Se quitará cuando haya inicio de sesión.
 export default function SeleccionRol() {
   const { reiniciar } = useAster()
 
   // La app de Android vive en el teléfono del niño: entra directo a su vista
   if (esAppNativa()) return <Navigate to="/nino" replace />
 
-  const reiniciarDemo = () => {
-    if (window.confirm('¿Borrar todo (actividades, apps, fotos y aprobaciones) y volver a los datos de ejemplo?')) reiniciar()
+  const borrarTodo = () => {
+    if (window.confirm('¿Borrar todo (actividades, apps, fotos, aprobaciones y canjes) y empezar de cero? No se puede deshacer.')) reiniciar()
   }
 
   return (
     <main className="rol">
-      <span className="rol__aviso">Pantalla temporal de la demo</span>
       <h1>¿Quién va a usar Aster?</h1>
       <p className="rol__texto">
         Abre cada vista en una pestaña distinta (clic con la rueda o Ctrl + clic). Los datos se guardan en el servidor y lo que haga una se ve en la otra.
@@ -43,8 +42,8 @@ export default function SeleccionRol() {
         <a className="boton boton--fantasma boton--chico" href="#/tutor" target="_blank" rel="noreferrer">
           <ExternalLink size={18} /> Tutor en pestaña nueva
         </a>
-        <button className="boton boton--fantasma boton--chico" onClick={reiniciarDemo}>
-          <RotateCcw size={18} /> Reiniciar datos de ejemplo
+        <button className="boton boton--fantasma boton--chico" onClick={borrarTodo}>
+          <RotateCcw size={18} /> Borrar todo y empezar de cero
         </button>
       </div>
     </main>

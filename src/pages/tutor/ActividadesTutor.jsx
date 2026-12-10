@@ -5,9 +5,11 @@ import { bloques, iconos } from '../../data/catalogo'
 import { hoyISO, fechaLarga, formatoHora, describirRepeticion } from '../../utils/fechas'
 import { ultimaVersion, cambioPendiente, yaEmpezo } from '../../utils/versiones'
 import FormularioActividad from '../../components/FormularioActividad'
+import InterruptorCambios from '../../components/InterruptorCambios'
 
 export default function ActividadesTutor() {
-  const { apps, actividades, quitarActividad, infoApp } = useAster()
+  const { apps, actividades, quitarActividad, infoApp, cambiosManana } = useAster()
+  const cuando = cambiosManana ? 'de mañana en adelante' : 'desde hoy'
   const [formulario, setFormulario] = useState(null) // null | { actividad: null | actividad }
   const [aviso, setAviso] = useState(null)
   const [categoria, setCategoria] = useState('todas')
@@ -31,12 +33,12 @@ export default function ActividadesTutor() {
   const cerrarFormulario = (resultado, datos) => {
     setFormulario(null)
     if (resultado === 'agregada') setAviso(`"${datos.nombre}" se agregó. Empieza el ${fechaLarga(datos.desde)}.`)
-    if (resultado === 'editada') setAviso(`"${datos.nombre}" se actualizó. Los cambios aplican de mañana en adelante.`)
+    if (resultado === 'editada') setAviso(`"${datos.nombre}" se actualizó. Los cambios aplican ${cuando}.`)
   }
 
   const confirmarQuitar = (a, v) => {
     const texto = yaEmpezo(a)
-      ? `¿Quitar "${v.nombre}"? Hoy sigue igual y deja de aparecer desde mañana.`
+      ? (cambiosManana ? `¿Quitar "${v.nombre}"? Hoy sigue igual y deja de aparecer desde mañana.` : `¿Quitar "${v.nombre}"? Deja de aparecer desde hoy.`)
       : `¿Quitar "${v.nombre}"? Todavía no empieza, así que se borrará.`
     if (window.confirm(texto)) {
       quitarActividad(a.id)
@@ -49,12 +51,14 @@ export default function ActividadesTutor() {
       <header className="pagina-lista__cabecera">
         <div>
           <h1>Actividades</h1>
-          <p>Lo que agregues o cambies aplica de mañana en adelante.</p>
+          <p>Lo que agregues o cambies aplica {cuando}.</p>
         </div>
         <button className="boton" onClick={() => setFormulario({ actividad: null })}>
           <Plus size={20} /> Nueva actividad
         </button>
       </header>
+
+      <InterruptorCambios />
 
       {aviso && <p className="exito" role="status"><CircleCheck size={20} /> {aviso}</p>}
 

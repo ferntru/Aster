@@ -6,7 +6,7 @@ import { useAster } from '../context/AsterContext'
 import { bloques, iconos, iconosActividad } from '../data/catalogo'
 import IconoApp from './IconoApp'
 import { plantillas } from '../data/plantillas'
-import { INICIALES_DIA, NOMBRES_DIA_LARGO, mananaISO, fechaLarga } from '../utils/fechas'
+import { INICIALES_DIA, NOMBRES_DIA_LARGO, fechaLarga, hoyISO } from '../utils/fechas'
 import { ultimaVersion, yaEmpezo } from '../utils/versiones'
 
 const tiposRepeticion = [
@@ -15,22 +15,23 @@ const tiposRepeticion = [
   { valor: 'unica',   texto: 'Día único',      Icono: CalendarClock },
 ]
 
-const vacio = () => ({
+// inicio = primer día en que puede aplicar algo nuevo (mañana, o hoy si el tutor apagó la espera)
+const vacio = (inicio) => ({
   nombre: '', icono: 'libro', bloque: 'escuela', hora: '17:00', evidenciaEsperada: '', estrellas: 2,
-  tipo: 'diaria', dias: [], fecha: mananaISO(), desde: mananaISO(), apps: [],
+  tipo: 'diaria', dias: [], fecha: inicio, desde: inicio, apps: [],
 })
 
 // Convierte una actividad guardada en los campos del formulario
-function desdeActividad(actividad) {
+function desdeActividad(actividad, inicio) {
   const v = ultimaVersion(actividad)
   return {
-    ...vacio(),
+    ...vacio(inicio),
     nombre: v.nombre, icono: v.icono, bloque: v.bloque, hora: v.hora,
     evidenciaEsperada: v.evidenciaEsperada, estrellas: v.estrellas ?? 0, apps: [...v.apps],
     tipo: v.repeticion.tipo,
     dias: v.repeticion.dias ? [...v.repeticion.dias] : [],
-    fecha: v.repeticion.fecha && v.repeticion.fecha > mananaISO() ? v.repeticion.fecha : mananaISO(),
-    desde: v.desde && v.desde > mananaISO() ? v.desde : mananaISO(),
+    fecha: v.repeticion.fecha && v.repeticion.fecha > inicio ? v.repeticion.fecha : inicio,
+    desde: v.desde && v.desde > inicio ? v.desde : inicio,
   }
 }
 
@@ -39,14 +40,15 @@ function desdeActividad(actividad) {
   actividad = null -> crear
 */
 export default function FormularioActividad({ actividad, alCerrar }) {
-  const { appsEn, agregarActividad, editarActividad } = useAster()
+  const { appsEn, agregarActividad, editarActividad, cambiosManana, inicioCambios } = useAster()
   const editando = Boolean(actividad)
   const empezada = editando && yaEmpezo(actividad)
-  const manana = mananaISO()
+  const manana = inicioCambios // primer día permitido (mañana u hoy, según el interruptor del tutor)
+  const desdeCuando = cambiosManana ? 'mañana' : 'hoy'
   const apps = appsEn(manana)
 
   const [paso, setPaso] = useState(editando ? 'formulario' : 'catalogo')
-  const [f, setF] = useState(() => (editando ? desdeActividad(actividad) : vacio()))
+  const [f, setF] = useState(() => (editando ? desdeActividad(actividad, manana) : vacio(manana)))
   const [errores, setErrores] = useState({})
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState('todas')
@@ -88,8 +90,8 @@ export default function FormularioActividad({ actividad, alCerrar }) {
     if (!f.nombre.trim()) e.nombre = 'Escribe el nombre de la actividad.'
     if (!f.evidenciaEsperada.trim()) e.evidenciaEsperada = 'Describe qué debe verse en la foto.'
     if (f.tipo === 'semanal' && f.dias.length === 0) e.dias = 'Elige al menos un día de la semana.'
-    if (f.tipo === 'unica' && (!f.fecha || f.fecha < manana)) e.fecha = 'Elige una fecha a partir de mañana.'
-    if (f.tipo !== 'unica' && !empezada && (!f.desde || f.desde < manana)) e.desde = 'Solo se puede empezar a partir de mañana.'
+    if (f.tipo === 'unica' && (!f.fecha || f.fecha < manana)) e.fecha = `Elige una fecha a partir de ${desdeCuando}.`
+    if (f.tipo !== 'unica' && !empezada && (!f.desde || f.desde < manana)) e.desde = `Solo se puede empezar a partir de ${desdeCuando}.`
     if (f.apps.length === 0) e.apps = 'Elige al menos una app que se desbloquee.'
     return e
   }
@@ -187,9 +189,11 @@ export default function FormularioActividad({ actividad, alCerrar }) {
             <p className="pista">
               <Info size={20} />
               <span>
-                {empezada
-                  ? `Los cambios aplican desde mañana (${fechaLarga(manana)}). Hoy y los días anteriores no cambian.`
-                  : `Las actividades nuevas empiezan a partir de mañana (${fechaLarga(manana)}).`}
+                {!cambiosManana
+                  ? `Los cambios y las actividades nuevas aplican desde hoy (${fechaLarga(hoyISO())}).`
+                  : empezada
+                    ? `Los cambios aplican desde mañana (${fechaLarga(manana)}). Hoy y los días anteriores no cambian.`
+                    : `Las actividades nuevas empiezan a partir de mañana (${fechaLarga(manana)}).`}
               </span>
             </p>
 

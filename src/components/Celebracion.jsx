@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Sparkle, Star } from 'lucide-react'
+import { Sparkle, Star, ThumbsUp } from 'lucide-react'
 import Mascota from './Mascota'
 import Insignia from './Insignia'
 import { bloques, iconos } from '../data/catalogo'
@@ -54,7 +54,9 @@ export default function Celebracion({ celebracion, alCerrar }) {
             <Insignia insignia={celebracion.insignia} grande />
           )}
 
-          <button ref={boton} className="boton" onClick={alCerrar}>{t.boton}</button>
+          <button ref={boton} className="boton" onClick={alCerrar} aria-label={t.boton}>
+            <ThumbsUp size={22} className="solo-imagen" /> <span className="solo-texto">{t.boton}</span>
+          </button>
         </div>
       </div>
     </div>

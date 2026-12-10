@@ -24,17 +24,17 @@ export function cambioPendiente(entidad) {
 }
 
 /*
-  Aplica cambios sin tocar el pasado ni el día de hoy:
+  Aplica cambios sin tocar el pasado:
   - Si todavía no empieza, se reemplaza por completo (puede cambiar su fecha de inicio).
-  - Si ya empezó, se agrega una versión nueva que aplica desde mañana
-    (sustituyendo cualquier cambio futuro anterior).
+  - Si ya empezó, se agrega una versión nueva que aplica desde mañana (o desde hoy si el tutor
+    apagó "los cambios aplican hasta mañana"), sustituyendo cualquier cambio futuro anterior.
 */
-export function conCambios(entidad, cambios) {
+export function conCambios(entidad, cambios, desdeManana = true) {
   const ultima = ultimaVersion(entidad)
   if (!yaEmpezo(entidad)) {
     return { ...entidad, versiones: [{ ...ultima, ...cambios }] }
   }
-  const hoy = hoyISO()
-  const pasadas = entidad.versiones.filter((v) => v.desde === null || v.desde <= hoy)
-  return { ...entidad, versiones: [...pasadas, { ...ultima, ...cambios, desde: mananaISO() }] }
+  const inicio = desdeManana ? mananaISO() : hoyISO()
+  const pasadas = entidad.versiones.filter((v) => v.desde === null || v.desde < inicio)
+  return { ...entidad, versiones: [...pasadas, { ...ultima, ...cambios, desde: inicio }] }
 }

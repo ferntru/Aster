@@ -43,6 +43,11 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         // Si ya se configuró el bloqueo, asegurarse de que el servicio siga corriendo
         boolean activo = getSharedPreferences(ServicioBloqueo.PREFS, MODE_PRIVATE).getBoolean(ServicioBloqueo.PREF_ACTIVO, false);
+        // Si cambió la dirección del servidor (p. ej. otra IP de la PC), el servicio debe usar la nueva
+        if (activo && getBridge() != null) {
+            getSharedPreferences(ServicioBloqueo.PREFS, MODE_PRIVATE).edit()
+                    .putString(ServicioBloqueo.PREF_SERVIDOR, getBridge().getServerUrl()).apply();
+        }
         if (activo && BloqueoPlugin.listoParaBloquear(this) && !ServicioBloqueo.estaCorriendo()) {
             ServicioBloqueo.iniciar(this);
         }

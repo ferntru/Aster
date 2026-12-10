@@ -1,15 +1,21 @@
 // Servidor de Aster: guarda los datos (SQLite) y hace la revisión con Gemini.
 // Se inicia junto con la página con `npm run dev` (escucha en el puerto 3001).
 import express from 'express'
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { carpetaFotos, leerEstado, guardarApp, borrarApp, guardarActividad, borrarActividad, guardarRegistro, sembrar,
-  guardarAppsDispositivo, iconoDispositivo, sumarUso, guardarRecompensas, registrarCanje } from './db.js'
+  guardarAppsDispositivo, iconoDispositivo, sumarUso, guardarRecompensas, guardarCambiosManana, registrarCanje } from './db.js'
 import { reglasDelDia } from '../src/utils/reglas.js'
 import { saldoEstrellas, minutosCanjeadosEn } from '../src/utils/recompensas.js'
 import { hoyISO } from '../src/utils/fechas.js'
-import { geminiConfigurado, modeloGemini, validarConGemini } from './gemini.js'
+import { necesitaAyuda } from '../src/utils/ia.js'
+import { pictogramaDe } from './pictogramas.js'
+import { instalarAcceso } from './acceso.js'
+import { geminiConfigurado, modeloGemini, validarConGemini, pasosConGemini } from './gemini.js'
 
 const app = express()
 app.use(express.json({ limit: '8mb' }))
+instalarAcceso(app) // clave de acceso (solo si existe ASTER_CLAVE)
 app.use('/fotos', express.static(carpetaFotos))
 
 // ---------- Avisar a las pestañas abiertas cuando algo cambia (Server-Sent Events) ----------
@@ -53,6 +59,10 @@ app.put('/api/registros/:id/:fecha', cambio((req) => {
 // El tutor cambia el precio de las estrellas y el tope diario de minutos extra
 app.put('/api/recompensas', cambio((req) => guardarRecompensas(req.body)))
 
+// ---------- Ajustes ----------
+// ¿Lo nuevo y los cambios aplican desde mañana o desde hoy?
+app.put('/api/ajustes/cambios-manana', cambio((req) => guardarCambiosManana(Boolean(req.body?.activo))))
+
 // El niño canjea estrellas por minutos extra en una app. TODO se valida aquí, no en la página,
 // y usa la fecha del servidor. Los errores son códigos cortos que la página convierte en texto:
 //   recompensas-apagadas | app-no-controlada | retos-pendientes | sin-limite | sin-saldo | tope-diario
@@ -95,12 +105,40 @@ app.post('/api/reiniciar', cambio(() => sembrar()))
 // ---------- IA ----------
 app.get('/api/ia', (req, res) => res.json({ gemini: geminiConfigurado(), modelo: modeloGemini() }))
 
+// Paso a paso de un reto, sin foto. Se guarda en memoria para no pedirlo a Gemini cada vez.
+const pasosGuardados = new Map() // "nombre|evidencia" -> pasos
+app.post('/api/pasos', async (req, res) => {
+  const nombre = String(req.body?.nombre ?? '').slice(0, 120)
+  const evidenciaEsperada = String(req.body?.evidenciaEsperada ?? '').slice(0, 300)
+  if (!nombre) return res.status(400).json({ error: 'Falta el reto' })
+  const clave = `${nombre}|${evidenciaEsperada}`
+  if (pasosGuardados.has(clave)) return res.json({ pasos: pasosGuardados.get(clave) })
+  if (!geminiConfigurado()) return res.status(503).json({ error: 'sin-clave' })
+  try {
+    // Un reintento: a veces Gemini falla una vez (saturado) y a la segunda responde
+    const crudos = await pasosConGemini({ nombre, evidenciaEsperada }).catch(() => pasosConGemini({ nombre, evidenciaEsperada }))
+    const pasos = await Promise.all(crudos.map(async ({ texto, pictograma, emoji }) =>
+      ({ texto, emoji, pictograma: await pictogramaDe(pictograma) })))
+    if (pasos.length) pasosGuardados.set(clave, pasos)
+    res.json({ pasos })
+  } catch (error) {
+    console.error('[gemini pasos]', error.name, error.message, error.detalle ?? '')
+    res.status(502).json({ error: 'error' })
+  }
+})
+
 app.post('/api/validar', async (req, res) => {
   const { foto, nombre, evidenciaEsperada } = req.body ?? {}
   if (!foto?.startsWith('data:image/')) return res.status(400).json({ error: 'Falta la foto' })
   if (!geminiConfigurado()) return res.status(503).json({ error: 'sin-clave' })
   try {
-    res.json(await validarConGemini({ foto, nombre, evidenciaEsperada }))
+    const resultado = await validarConGemini({ foto, nombre, evidenciaEsperada })
+    // Si la foto no alcanzó, los pasos van con su pictograma para que el niño los asocie
+    resultado.pasos = necesitaAyuda(resultado)
+      ? await Promise.all(resultado.pasos.map(async ({ texto, pictograma, emoji }) =>
+        ({ texto, emoji, pictograma: await pictogramaDe(pictograma) })))
+      : []
+    res.json(resultado)
   } catch (error) {
     console.error('[gemini]', error.name, error.message, error.cause?.code ?? '', error.detalle ?? '')
     const e = error.estado
@@ -114,6 +152,12 @@ app.post('/api/validar', async (req, res) => {
     res.status(502).json({ error: motivo })
   }
 })
+
+// ---------- Página ya compilada (cuando el servidor está en internet) ----------
+// En la PC la página la sirve Vite (npm run dev). En un servidor en internet se corre
+// `npm run build` y luego `npm start`: este mismo servidor entrega la página desde dist/.
+const carpetaPagina = fileURLToPath(new URL('../dist/', import.meta.url))
+if (existsSync(carpetaPagina)) app.use(express.static(carpetaPagina))
 
 const puerto = Number(process.env.PORT) || 3001
 app.listen(puerto, () => {

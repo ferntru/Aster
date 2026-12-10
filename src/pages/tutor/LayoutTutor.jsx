@@ -26,7 +26,7 @@ export default function LayoutTutor() {
             <Trophy size={20} /> Premios
           </NavLink>
         </nav>
-        <Link to="/" className="cambiar-rol cambiar-rol--barra" title="Pantalla temporal de la demo">
+        <Link to="/" className="cambiar-rol cambiar-rol--barra">
           <ArrowLeftRight size={16} /> Cambiar de rol
         </Link>
       </header>

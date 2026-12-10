@@ -4,7 +4,6 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, rmSync, writeFileSync, existsSync, unlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { appsIniciales, actividadesIniciales } from '../src/data/semilla.js'
 import { RECOMPENSAS_INICIALES } from '../src/utils/recompensas.js'
 
 const carpeta = process.env.ASTER_DATOS || join(dirname(fileURLToPath(import.meta.url)), 'datos')
@@ -67,17 +66,17 @@ if (!columnas.includes('mensaje')) db.exec('ALTER TABLE registros ADD COLUMN men
 
 const json = (texto) => (texto ? JSON.parse(texto) : null)
 
+// Deja Aster vacío para llenarlo desde cero: sin apps, actividades, fotos, aprobaciones ni canjes,
+// y con los ajustes de premios de fábrica. La lista de apps instaladas del teléfono se conserva.
 export function sembrar() {
   db.exec('DELETE FROM apps; DELETE FROM actividades; DELETE FROM registros; DELETE FROM uso; DELETE FROM canjes;')
-  db.exec("DELETE FROM ajustes WHERE clave = 'recompensas'")
+  db.exec("DELETE FROM ajustes WHERE clave IN ('recompensas', 'cambiosManana')")
   rmSync(carpetaFotos, { recursive: true, force: true })
   mkdirSync(carpetaFotos, { recursive: true })
-  appsIniciales.forEach(guardarApp)
-  actividadesIniciales.forEach(guardarActividad)
   db.prepare("INSERT OR REPLACE INTO ajustes (clave, valor) VALUES ('sembrado', ?)").run(new Date().toISOString())
 }
 
-// Primera vez: llenar con los datos de ejemplo
+// Primera vez: empezar vacío
 if (!db.prepare("SELECT valor FROM ajustes WHERE clave = 'sembrado'").get()) sembrar()
 
 export function leerEstado() {
@@ -115,7 +114,9 @@ export function leerEstado() {
     ...RECOMPENSAS_INICIALES,
     ...json(db.prepare("SELECT valor FROM ajustes WHERE clave = 'recompensas'").get()?.valor),
   }
-  return { apps, actividades, registros, dispositivo, uso, canjes, recompensas }
+  // ¿Los cambios del tutor aplican desde mañana (como siempre) o desde hoy mismo?
+  const cambiosManana = db.prepare("SELECT valor FROM ajustes WHERE clave = 'cambiosManana'").get()?.valor !== '0'
+  return { apps, actividades, registros, dispositivo, uso, canjes, recompensas, cambiosManana }
 }
 
 // ---------- Recompensas ----------
@@ -134,6 +135,11 @@ export function guardarRecompensas(c) {
     topeMinutos: entero(c?.topeMinutos, 0, 120, 'tope'),
   }
   db.prepare("INSERT OR REPLACE INTO ajustes (clave, valor) VALUES ('recompensas', ?)").run(JSON.stringify(config))
+}
+
+// Interruptor del tutor: true = lo nuevo y los cambios aplican desde mañana; false = desde hoy
+export function guardarCambiosManana(valor) {
+  db.prepare("INSERT OR REPLACE INTO ajustes (clave, valor) VALUES ('cambiosManana', ?)").run(valor ? '1' : '0')
 }
 
 // Guarda un canje ya validado por el servidor (ver /api/canjes)

@@ -9,7 +9,7 @@ const OPCIONES_ESTRELLAS = [1, 2, 3, 5, 10]
 const OPCIONES_MINUTOS = [5, 10, 15]
 const OPCIONES_TOPE = [0, 10, 15, 20, 30, 45, 60]
 
-// Vista del tutor: cuánto cuesta el tiempo extra, el tope diario y lo que David ha canjeado
+// Vista del tutor: cuánto cuesta el tiempo extra, el tope diario y lo que el niño ha canjeado
 export default function PremiosTutor() {
   const { estrellas, racha, insignias, recompensas, canjes, minutosExtraHoy, infoApp, guardarRecompensas } = useAster()
   const [f, setF] = useState(() => ({ ...recompensas }))
@@ -43,7 +43,7 @@ export default function PremiosTutor() {
         {/* ---------- Ajustes ---------- */}
         <form className="tarjeta formulario" onSubmit={guardar}>
           <h2><Clock size={22} /> Tiempo extra con estrellas</h2>
-          <p className="formulario__ayuda">David canjea estrellas por minutos extra en una app. Solo puede hacerlo cuando ya aprobaron los retos de esa app.</p>
+          <p className="formulario__ayuda">El niño canjea estrellas por minutos extra en una app. Solo puede hacerlo cuando ya aprobaron los retos de esa app.</p>
 
           <fieldset className="campo">
             <legend>Tiempo extra</legend>
@@ -94,12 +94,12 @@ export default function PremiosTutor() {
             <Info size={20} />
             <span>
               {f.estrellas} {f.estrellas === 1 ? 'estrella' : 'estrellas'} = {f.minutos} min extra. Hasta {f.topeMinutos} min extra al día
-              ({canjesAlDia} {canjesAlDia === 1 ? 'canje' : 'canjes'}). Si David ya tiene un límite diario de pantalla, ajusta el tope
+              ({canjesAlDia} {canjesAlDia === 1 ? 'canje' : 'canjes'}). Si el niño ya tiene un límite diario de pantalla, ajusta el tope
               para que el tiempo de sus apps más el extra no lo pase.
             </span>
           </p>
           {f.activa && f.topeMinutos < f.minutos && (
-            <small className="error">El tope es menor que un canje: David no podrá canjear nada.</small>
+            <small className="error">El tope es menor que un canje: el niño no podrá canjear nada.</small>
           )}
 
           {aviso && <p className="exito" role="status"><CircleCheck size={20} /> {aviso}</p>}
@@ -113,7 +113,7 @@ export default function PremiosTutor() {
       <div className="premios-tutor__columna">
         {/* ---------- Resumen ---------- */}
         <section className="tarjeta">
-          <h2><Trophy size={22} /> Cómo va David</h2>
+          <h2><Trophy size={22} /> Cómo va el niño</h2>
           <div className="cifras">
             <div className="cifra"><strong>{estrellas}</strong><small><Star size={14} /> estrellas</small></div>
             <div className="cifra"><strong>{racha.actual}</strong><small><Flame size={14} /> {racha.actual === 1 ? "día" : "días"} de racha</small></div>

@@ -1,0 +1,338 @@
+/* ================= Vista del niño con estilo de juego =================
+   Cielo de noche con estrellas (Aster = estrella), tarjetas gruesas que "se hunden" al tocarlas,
+   botones verdes de "jugar" y una barra de arriba con estrellas, racha y medallas.
+   Todo vive bajo .juego (la vista del niño), así el tutor no cambia. */
+
+.juego {
+  --sombra-bloque: 0 6px 0 rgba(26, 10, 46, 0.28);
+  --verde: #4cbf5a;
+  --verde-oscuro: #2f8f3c;
+  --amarillo: #ffc93c;
+  --amarillo-oscuro: #d9970f;
+}
+
+/* Cielo con estrellitas, fijo detrás de todo */
+.juego::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(2px 2px at 24px 36px, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 130px 90px, rgba(255, 255, 255, 0.75) 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 210px 170px, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 70px 210px, rgba(255, 255, 255, 0.6) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 180px 20px, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(500px 360px at 50% 110%, rgba(255, 170, 120, 0.35), transparent 70%),
+    linear-gradient(180deg, #24133d 0%, #432559 45%, #6b4290 100%);
+  background-size: 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, auto, auto;
+}
+
+/* ---------- Barra de juego (HUD) ---------- */
+.hud {
+  position: sticky;
+  top: calc(var(--arriba, 0px) + 8px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(18, 6, 32, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+.hud__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 14px 3px 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  transition: transform 0.15s;
+}
+.hud__chip:active, .hud__boton:active { transform: scale(0.92); }
+.hud__icono {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+}
+.hud__chip--estrellas .hud__icono { background: var(--amarillo); color: #fff; }
+.hud__chip--estrellas svg { fill: #fff; }
+.hud__chip--racha .hud__icono { background: #ff7a45; color: #fff; }
+.hud__chip--racha svg { fill: #ffd2a8; }
+.hud__chip--medallas .hud__icono { background: #8f7bea; color: #fff; }
+.hud__espacio { flex: 1; }
+.hud__boton {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.hud__boton[aria-pressed='true'] { background: #fff; color: var(--primario); }
+
+/* ---------- Astri ---------- */
+.juego .cabecera { margin-bottom: 18px; }
+.juego .globo { box-shadow: var(--sombra-bloque); }
+.juego .mascota { filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4)); }
+
+/* ---------- Barra del día: una estrella por reto ---------- */
+.nivel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.nivel__estrellas { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.nivel__estrella { color: rgba(255, 255, 255, 0.3); }
+.nivel__estrella svg { fill: rgba(255, 255, 255, 0.12); }
+.nivel__estrella--revision { color: #cdbdf5; animation: titila 1.6s ease-in-out infinite; }
+.nivel__estrella--aprobada { color: var(--amarillo); animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+.nivel__estrella--aprobada svg { fill: var(--amarillo); filter: drop-shadow(0 0 6px rgba(255, 201, 60, 0.7)); }
+.nivel strong { font-size: 1.3rem; font-weight: 900; }
+@keyframes pop { from { transform: scale(0.3); } to { transform: scale(1); } }
+
+/* ---------- Secciones sobre el cielo ---------- */
+.juego .seccion__cabecera h2 { color: #fff; font-size: 1.55rem; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
+.juego .seccion__cuenta { color: rgba(255, 255, 255, 0.8); }
+.juego .vacio-chico { color: rgba(255, 255, 255, 0.85); }
+.juego .carrusel__flechas .boton-icono { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+/* ---------- Tarjetas gruesas ---------- */
+.juego .app-carrusel,
+.juego .actividad {
+  border-radius: 28px;
+  box-shadow: var(--sombra-bloque);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.juego .app-carrusel:hover, .juego .actividad:hover { transform: none; box-shadow: var(--sombra-bloque); }
+.juego .app-carrusel:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(26, 10, 46, 0.28); }
+
+/* Apps: bloqueada = gris con candado dorado; lista = brilla en verde */
+.juego .app-carrusel:not(.app-carrusel--libre) .app-carrusel__icono { filter: grayscale(0.7); opacity: 0.75; }
+.juego .app-carrusel__candado { width: 34px; height: 34px; background: var(--amarillo); color: #6b4300; box-shadow: 0 3px 0 var(--amarillo-oscuro); }
+.juego .app-carrusel--libre { box-shadow: 0 0 0 4px var(--verde), var(--sombra-bloque); }
+.juego .app-carrusel--libre .app-carrusel__candado { background: var(--verde); color: #fff; box-shadow: 0 3px 0 var(--verde-oscuro); }
+.pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pips span { width: 14px; height: 14px; border-radius: 50%; background: var(--primario-claro); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.08); }
+.pips .lleno { background: var(--verde); box-shadow: inset 0 -2px 0 var(--verde-oscuro); }
+
+/* Retos: premio en la esquina, como en un juego */
+.juego .actividad { position: relative; overflow: visible; }
+.juego .actividad--aprobada { opacity: 1; background: #eaf8ec; }
+.premio-reto {
+  position: absolute;
+  top: -12px;
+  right: 16px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--amarillo);
+  color: #6b4300;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--amarillo-oscuro);
+}
+.premio-reto svg { fill: #fff; color: #fff; }
+.juego .lista { gap: 22px; padding-top: 8px; }
+
+/* ---------- Botones de juego: verdes y se hunden al tocarlos ---------- */
+.juego .boton:not(.boton--fantasma):not(.boton--claro):not(.boton--vidrio) {
+  border-radius: 20px;
+  background: linear-gradient(180deg, #62d46f, var(--verde));
+  box-shadow: 0 6px 0 var(--verde-oscuro), 0 10px 18px -8px rgba(0, 0, 0, 0.35);
+  font-weight: 900;
+  font-size: 1.1rem;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.juego .boton:not(.boton--fantasma):not(.boton--claro):not(.boton--vidrio):hover { transform: none; }
+.juego .boton:not(.boton--fantasma):not(.boton--claro):not(.boton--vidrio):active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--verde-oscuro);
+}
+.juego .boton--fantasma { border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 3px var(--primario-claro), 0 5px 0 var(--primario-claro); }
+.juego .boton--fantasma:active { transform: translateY(4px); box-shadow: inset 0 0 0 3px var(--primario-claro), 0 1px 0 var(--primario-claro); }
+.juego .modal { border-radius: 34px; box-shadow: 0 8px 0 rgba(26, 10, 46, 0.35), 0 40px 80px -20px rgba(0, 0, 0, 0.5); }
+.juego .cortina { background: rgba(18, 6, 32, 0.55); }
+
+/* "Cambiar de rol" (solo en la demo web) va al final, chiquito */
+.juego .cambiar-rol {
+  position: static;
+  display: flex;
+  width: fit-content;
+  margin: 10px auto 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.8);
+  box-shadow: none;
+}
+
+/* ================= "Mis premios" de juego ================= */
+.panel-juego h3 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 1.2rem; font-weight: 900; }
+.panel-juego h3 span { color: var(--tinta-suave); }
+
+.marcador { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+.marcador__caja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 16px 10px 14px;
+  border-radius: 26px;
+  text-align: center;
+}
+.marcador__caja strong { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+.marcador__caja small { font-weight: 800; }
+.marcador__caja--estrellas { background: #fff3d1; color: #8a5a00; box-shadow: 0 5px 0 #f0d58a; }
+.marcador__caja--estrellas svg { color: var(--amarillo); fill: var(--amarillo); }
+.marcador__caja--racha { background: #ffe4d6; color: #a2431c; box-shadow: 0 5px 0 #f6bfa3; }
+.marcador__caja--racha svg { color: #ff7a45; fill: #ffb48a; }
+.pips--racha { margin-top: 8px; }
+.pips--racha span { width: 12px; height: 12px; background: #f6bfa3; }
+.pips--racha .lleno { background: #ff7a45; box-shadow: none; }
+
+.canje { margin-bottom: 22px; padding: 16px; border-radius: 26px; background: var(--fondo); }
+.canje__precio { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--tinta-suave); }
+.canje__ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.canje__ficha--estrella { background: var(--amarillo); color: #6b4300; box-shadow: 0 4px 0 var(--amarillo-oscuro); }
+.canje__ficha--estrella svg { fill: #fff; color: #fff; }
+.canje__ficha--tiempo { background: #8f7bea; color: #fff; box-shadow: 0 4px 0 #6a55c7; }
+.canje__razon, .canje__pide { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-weight: 800; text-align: center; }
+.canje__razon { color: var(--tinta-suave); }
+.canje__apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; }
+.canje__app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px 8px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 5px 0 var(--primario-claro);
+  color: var(--verde-oscuro);
+  font-size: 1.1rem;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.canje__app:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--primario-claro); }
+.canje__app:disabled { opacity: 0.5; }
+.canje__app strong { font-weight: 900; }
+.canje .premios-mensaje { justify-content: center; margin-top: 12px; }
+
+.coleccion__rejilla { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 10px; }
+.ficha-medalla {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ece8f1;
+  color: #b6adc2;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.06);
+}
+.ficha-medalla--ganada {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color) 55%, white), var(--color));
+  color: #fff;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--color) 70%, black), 0 0 0 3px #fff, 0 0 14px color-mix(in srgb, var(--color) 60%, transparent);
+  animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+/* ================= Modo día: cielo azul con sol y nubes ================= */
+.juego--dia::before {
+  background: linear-gradient(180deg, #9fd6fb 0%, #c6e7fd 45%, #eaf6ff 100%);
+}
+.juego--dia .hud { background: rgba(225, 242, 255, 0.85); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+.juego--dia .hud__chip, .juego--dia .hud__boton { background: rgba(255, 255, 255, 0.75); color: #2a4a6b; }
+.juego--dia .hud__boton[aria-pressed='true'] { background: var(--primario); color: #fff; }
+.juego--dia .nivel { background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7); color: #1f4a73; }
+.juego--dia .nivel__estrella { color: rgba(31, 74, 115, 0.3); }
+.juego--dia .nivel__estrella svg { fill: rgba(255, 255, 255, 0.6); }
+.juego--dia .nivel__estrella--revision { color: #8f7bea; }
+.juego--dia .nivel__estrella--aprobada { color: #f0a500; }
+.juego--dia .seccion__cabecera h2 { color: #1f4a73; text-shadow: 0 3px 0 rgba(255, 255, 255, 0.8); }
+.juego--dia .seccion__cuenta, .juego--dia .vacio-chico { color: #1f4a73; }
+.juego--dia .carrusel__flechas .boton-icono { background: rgba(255, 255, 255, 0.75); color: #2a4a6b; }
+.juego--dia { --sombra-bloque: 0 6px 0 rgba(20, 80, 140, 0.25); }
+.juego--dia .cortina { background: rgba(20, 60, 100, 0.35); }
+.juego--dia .cambiar-rol { background: rgba(255, 255, 255, 0.6); color: #2a4a6b; }
+
+/* ================= "Ver más imágenes": los controles se vuelven dibujos =================
+   .solo-texto se esconde y aparece .solo-imagen. El texto sigue ahí para la voz
+   (mantener presionado) y para lectores de pantalla (aria-label en cada botón). */
+.solo-imagen { display: none !important; }
+.modo-imagenes .solo-texto { display: none !important; }
+.modo-imagenes .solo-imagen { display: inline-flex !important; }
+
+.titulo-con-icono { display: flex; align-items: center; gap: 10px; }
+.titulo-con-icono svg { flex: none; }
+.meta-item--despierta { gap: 6px; }
+
+/* Botones solo con ícono, grandes y fáciles de tocar */
+.modo-imagenes .boton { min-height: 64px; gap: 12px; }
+.modo-imagenes .boton svg { width: 34px; height: 34px; }
+.modo-imagenes .estado { padding: 10px; }
+.modo-imagenes .estado svg { width: 30px; height: 30px; }
+.modo-imagenes .titulo-con-icono svg { width: 40px; height: 40px; }
+.modo-imagenes .meta-item--despierta svg { width: 26px; height: 26px; }
+.app-carrusel__dibujo { align-items: center; gap: 4px; color: var(--primario); font-size: 1.3rem; font-weight: 900; }
+.app-carrusel--libre .app-carrusel__dibujo { color: var(--verde-oscuro, #2f8f3c); }
+.modo-imagenes .bloqueo__item small { display: none; }
+.modo-imagenes .canje__pide svg { width: 34px; height: 34px; }
+.juego .app-carrusel__candado { z-index: 2; }
+
+/* ---------- Mañana / tarde / noche ---------- */
+.momento { display: inline-flex; align-items: center; gap: 6px; }
+.momento--manana svg { color: #f08a24; }
+.momento--tarde svg { color: #e0a800; }
+.momento--noche svg { color: #6a55c7; }
+.bloqueo__hora.momento { gap: 14px; font-size: 3rem; }
+.bloqueo__hora.momento svg { color: var(--estrella); }
+.modo-imagenes .meta-item.momento svg { width: 28px; height: 28px; }
+
+/* ---------- Pantalla de app dormida: retos que se pueden tocar ---------- */
+.bloqueo__item { width: 100%; color: inherit; font: inherit; cursor: pointer; transition: transform 0.12s, background 0.2s; }
+.bloqueo__item:active { transform: scale(0.97); }
+.bloqueo__item:hover { background: rgba(255, 255, 255, 0.16); }
+.bloqueo__ir { flex: none; opacity: 0.7; }
+.bloqueo__item--primero {
+  background: rgba(255, 201, 60, 0.18);
+  box-shadow: inset 0 0 0 3px var(--estrella), 0 0 22px rgba(255, 201, 60, 0.35);
+  animation: late 1.8s ease-in-out infinite;
+}
+.bloqueo__animo {
+  margin: 4px 0 8px;
+  color: var(--estrella);
+  font-size: 1.3rem;
+  font-weight: 900;
+  text-align: center;
+  animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+@keyframes late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+
+.pasos-cargando { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0 10px; font-weight: 900; font-size: 1.15rem; }

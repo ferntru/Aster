@@ -22,6 +22,13 @@ allprojects {
         google()
         mavenCentral()
     }
+    // El proyecto vive en OneDrive y OneDrive bloquea los archivos que Gradle genera al compilar
+    // ("Unable to delete directory", "not a regular file"). Por eso la compilación se guarda fuera:
+    // en C:\Users\<usuario>\AsterBuild (o en ASTER_BUILD_DIR si se define).
+    if (rootDir.absolutePath.contains('OneDrive')) {
+        def base = System.getenv('ASTER_BUILD_DIR') ?: "${System.getProperty('user.home')}/AsterBuild"
+        layout.buildDirectory = file("${base}/${project.name}")
+    }
 }
 
 task clean(type: Delete) {

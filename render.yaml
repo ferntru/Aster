@@ -1,0 +1,19 @@
+# Configuración para Render (https://render.com): Aster completo en un solo servicio web.
+# El servidor entrega la página ya compilada (dist/) y la API.
+# Ojo: en el plan gratis los datos (SQLite y fotos) se borran cuando Render reinicia el servicio,
+# y el servicio se duerme tras 15 min sin uso (tarda ~1 min en despertar).
+services:
+  - type: web
+    name: aster
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/acceso
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: GEMINI_API_KEY   # tu clave de Gemini: se escribe en el panel de Render, nunca en el código
+        sync: false
+      - key: ASTER_CLAVE      # la clave que se pide para entrar a Aster
+        sync: false
